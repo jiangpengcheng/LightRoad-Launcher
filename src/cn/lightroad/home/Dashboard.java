@@ -55,7 +55,8 @@ final class Dashboard extends View {
     private String time="", day="";
     private float w,h,u=1, right,musicTop,mapEnd,navLeft,navEnd,navBottom;
     private boolean three;
-    private static final float MAP_START=106;
+    private static final float MAP_START=106, CARD_RADIUS=26;
+    private final Rect mapFrame=new Rect();
     private Shader places, player, emerald, backdrop;
     private int down=-1;
     private boolean playing,drag,cancelled;
@@ -139,17 +140,35 @@ final class Dashboard extends View {
         player=new LinearGradient(right,musicTop,w,h,light?0xfffff7fc:0xff473655,light?0xffdfebff:0xff19263e,Shader.TileMode.CLAMP);
         emerald=new LinearGradient(navLeft,20,navEnd,navBottom,0xff087763,0xff103846,Shader.TileMode.CLAMP);
         backdrop=new LinearGradient(MAP_START,20,mapEnd,h,light?0xfff7fbff:0xff1f3c60,light?0xffd8e8ff:0xff101f34,Shader.TileMode.CLAMP);
-        invalidate();
+        backgroundChanged();
     }
     boolean isLight(){return light;}
 
+    void backgroundChanged(){
+        invalidate();
+        home.corners.refresh();
+    }
+
+    boolean drawBackdrop(Canvas c){
+        c.drawColor(light?0xffe8eff9:0xff0b1322);
+        return home.wallpaper.draw(c,getWidth(),getHeight(),light);
+    }
+
+    float cardRadiusPx(){return u*CARD_RADIUS;}
+
+    // Align the waiting panel and the external window on the same physical pixels.
+    private void computeMapFrame(Rect out){
+        int left=(int)(MAP_START*u), top=expanded?0:(int)(20*u);
+        out.set(left,top,expanded?getWidth():left+(int)((mapEnd-MAP_START)*u),
+                expanded?getHeight():top+(int)((h-40)*u));
+    }
+
     boolean mapBounds(Rect out) {
         if(page!=0 || home.pages.active() || !isShown() || getWidth()<=0 || getHeight()<=0)return false;
+        computeMapFrame(out);
         getLocationOnScreen(location);
-        int left=location[0]+(int)(MAP_START*u), top=location[1]+(expanded?0:(int)(20*u));
-        int end=expanded?location[0]+getWidth():left+(int)((mapEnd-MAP_START)*u);
-        out.set(left,top,end,top+(expanded?getHeight():(int)((h-40)*u)));
-        return !out.isEmpty() && left>=0 && top>=0;
+        out.offset(location[0],location[1]);
+        return !out.isEmpty() && out.left>=0 && out.top>=0;
     }
 
     void toggleMap() {
@@ -295,7 +314,7 @@ final class Dashboard extends View {
     }
     private void panel(Canvas c,float l,float t,float x,float y, Shader shader) {
         p.setShader(shader);
-        box(c,l,t,x,y,26,wall && shader!=emerald?(light?0xdfffffff:0xbaffffff):WHITE);
+        box(c,l,t,x,y,CARD_RADIUS,wall && shader!=emerald?(light?0xdfffffff:0xbaffffff):WHITE);
         p.setShader(null);
     }
     private void dot(Canvas c,float x,float y,float radius,int color) {
@@ -331,7 +350,8 @@ final class Dashboard extends View {
     // There is no showmap acknowledgement. Never claim that a request means success.
     private void waiting(Canvas c) {
         float end=expanded?w:mapEnd;
-        panel(c,MAP_START,expanded?0:20,end,expanded?h:h-20,backdrop);
+        computeMapFrame(mapFrame);
+        panel(c,mapFrame.left/u,mapFrame.top/u,mapFrame.right/u,mapFrame.bottom/u,backdrop);
         float x=(MAP_START+end)*.5f,y=h*.5f;
         boolean reattaching=home.map.installed && !home.map.denied &&
             (home.pages.active() || android.os.SystemClock.uptimeMillis()<mapGraceUntil);
@@ -744,8 +764,7 @@ final class Dashboard extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
-        c.drawColor(light?0xffe8eff9:0xff0b1322);
-        wall=home.wallpaper.draw(c,getWidth(),getHeight(),light);
+        wall=drawBackdrop(c);
         c.save();c.scale(u,u);
         if(home.pages.coversBoard()){
             // Only the rail is exposed. Avoid drawing the app grid or fetching its icons.

@@ -15,8 +15,6 @@ final class RouteView extends View {
 
     RouteView(Context context){
         super(context);
-        // Old GPU canvas versions lack clipPath.
-        setLayerType(LAYER_TYPE_SOFTWARE,null);
         paint.setStrokeJoin(Paint.Join.ROUND);
         paint.setStrokeCap(Paint.Cap.ROUND);
         paint.setTextAlign(Paint.Align.CENTER);
@@ -48,9 +46,7 @@ final class RouteView extends View {
     }
     @Override protected void onDraw(Canvas c){
         c.scale(getWidth()/740f,getHeight()/677f);
-        path.reset();
-        path.addRoundRect(new RectF(0,0,740,677),26,26,Path.Direction.CW);
-        c.clipPath(path);
+        // Match the rectangular AMap window. Only the launcher should round its corners.
         c.drawColor(0xffe8eef3);
         for(int i=0;i<740;i+=82)for(int j=0;j<680;j+=70){
             rect(c,i+4,j+5,73,60,8,0xffdee6ec);

@@ -25,6 +25,7 @@ public final class Home extends Activity {
     Dashboard board;
     ModuleHost pages;
     AmapLink map;
+    MapCorners corners;
     Daylight daylight;
     MusicLink music;
     LocalLyrics local;
@@ -61,6 +62,7 @@ public final class Home extends Activity {
         catalog=new Catalog(this);
         catalog.migrate();
         map=new AmapLink(this);
+        corners=new MapCorners(this);
         music=new MusicLink(this);
         local=new LocalLyrics(this);
         favorites=new Favorites(this);

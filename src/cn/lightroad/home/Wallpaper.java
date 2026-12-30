@@ -36,7 +36,7 @@ final class Wallpaper {
         if(saved.isFile())d.setNeutralButton("移除壁纸",(dialog,i)->{
             if(saved.exists() && !saved.delete()){home.toast("暂时无法移除壁纸");return;}
             image=null;
-            home.board.invalidate();
+            home.board.backgroundChanged();
         });
         d.show();
     }
@@ -66,7 +66,7 @@ final class Wallpaper {
     void release(){
         active=false;
         // The hardware display list may still hold the last frame.
-        if(image!=null){image=null;home.board.invalidate();}
+        if(image!=null){image=null;home.board.backgroundChanged();}
     }
 
     private void load(Uri uri){
@@ -89,7 +89,7 @@ final class Wallpaper {
                 }
                 if(ready!=null){
                     image=ready;
-                    home.board.invalidate();
+                    home.board.backgroundChanged();
                 }else if(uri!=null){
                     home.toast("无法加载壁纸，请检查图片格式、大小或文件权限");
                     if(image==null && saved.isFile())load(null);

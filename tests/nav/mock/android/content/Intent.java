@@ -4,6 +4,7 @@ import android.os.Bundle;
 
 public final class Intent {
     public static final int FLAG_INCLUDE_STOPPED_PACKAGES=32;
+    public static final int FLAG_EXCLUDE_STOPPED_PACKAGES=16;
     private final Bundle data=new Bundle();
     private final String action;
     public String target, receiver;

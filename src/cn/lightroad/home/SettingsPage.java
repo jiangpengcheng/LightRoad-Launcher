@@ -6,6 +6,8 @@ import android.content.pm.PackageManager;
 import android.graphics.*;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
+import android.net.Uri;
+import android.os.Build;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.TypedValue;
@@ -177,6 +179,15 @@ final class SettingsPage extends LinearLayout implements SharedPreferences.OnSha
             home.map.resume(home.navigationPackage());
             home.onBackPressed();
         });
+        if(Build.VERSION.SDK_INT>=23)
+            link("地图圆角",home.corners.allowed()?"已允许轻途显示悬浮窗":"允许轻途显示悬浮窗",84,()->{
+                try{
+                    home.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            Uri.fromParts("package",home.getPackageName(),null)));
+                }catch(RuntimeException unavailable){
+                    home.toast("请在系统设置中允许轻途桌面显示悬浮窗");
+                }
+            });
         if(!three && supportsMapCrop())
             toggle("分屏保持全屏字号","分屏只显示地图，展开后可操作",prefs,AmapLink.CROP_PREF,true,84);
         start("导航卡片");

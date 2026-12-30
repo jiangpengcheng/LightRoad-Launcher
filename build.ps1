@@ -28,7 +28,7 @@ if (!(Test-Path local.jks)) {
  keytool -genkeypair -keystore local.jks -alias test -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LightRoad Test"
  Confirm-ToolSuccess
 }
-$apk = 'build\LightRoad-0.8.2.apk'
+$apk = 'build\LightRoad-0.8.3.apk'
 & "$b\apksigner.bat" sign --v4-signing-enabled false --ks local.jks --ks-pass pass:android --out $apk build\aligned.apk
 Confirm-ToolSuccess
 & "$b\apksigner.bat" verify --verbose --min-sdk-version 19 $apk
