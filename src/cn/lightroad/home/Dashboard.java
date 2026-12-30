@@ -26,7 +26,7 @@ final class Dashboard extends View {
     private static final int WHITE=0xfff8fbff, BLUE=0xff508aff;
     private int ink=WHITE,muted=0xffbdcde1;
     private boolean light,wall;
-    private static final int END=25,EDIT=26,SEEK=27;
+    private static final int END=25,EDIT=26,SEEK=27,SHOW_DISABLED=28;
     private final RectF finish=new RectF(),track=new RectF();
     private Catalog.App moving,held;
     private boolean sorting;
@@ -83,9 +83,12 @@ final class Dashboard extends View {
             if(pressed>=GRID) {
                 int index=pressed-GRID;
                 if(!cancelMove() && index<home.catalog.grid().size()){
-                    held=home.catalog.grid().get(index);
-                    origin=page;
-                    home.organize(held,startX,startY);
+                    Catalog.App app=home.catalog.grid().get(index);
+                    if(!app.disabled()){
+                        held=app;
+                        origin=page;
+                    }
+                    home.organize(app,startX,startY);
                 }
             }
             else if(pressed==9 && home.music.paired())home.bridgeHelp();
@@ -202,7 +205,21 @@ final class Dashboard extends View {
 
     private int target(float x,float y){
         int index=gridIndex(x,y);
-        return index<0?-1:Math.min(index,home.catalog.grid().size()-1);
+        int count=home.catalog.launchableCount();
+        if(index>=count && home.catalog.grid().size()>count)return -1;
+        return Math.min(index,count-1);
+    }
+
+    private void toggleDisabled(){
+        boolean show=!home.catalog.showDisabled();
+        home.prefs.edit().putBoolean(Catalog.SHOW_DISABLED,show).apply();
+        home.catalog.reloadList();
+        catalogChanged();
+        if(show){
+            int first=home.catalog.launchableCount();
+            if(first<home.catalog.grid().size())navigate(first/CAPACITY+1);
+            else home.toast("没有已停用的应用");
+        }
     }
 
     // The long press opens a menu immediately. Keep the original pointer on this
@@ -721,7 +738,16 @@ final class Dashboard extends View {
         text(c,"全部应用",38,66,30,ink,true);
         text(c,list.size()+" 个",185,68,18,muted,true);
         if(sorting)fit(c,drop<0?"松开取消 · 在左右边缘停留可翻页":"松开移动到第 "+(drop+1)+" 位 · 在左右边缘停留可翻页",272,68,18,width-560,ink);
-        else if(moving==null)text(c,"长按打开菜单，拖动图标排序",290,68,18,muted,true);
+        else if(moving==null){
+            boolean show=home.catalog.showDisabled();
+            int disabled=list.size()-home.catalog.launchableCount();
+            String hint=disabled>0?"已停用 "+disabled+" 个 · 点击图标可恢复":"长按打开菜单，拖动图标排序";
+            fit(c,hint,272,68,18,width-780,muted);
+            box(c,width-482,39,width-292,93,16,down==SHOW_DISABLED?BLUE:light?0x18003488:0x24ffffff);
+            text(c,"显示已停用",width-415,66,19,ink,false);
+            box(c,width-351,52,width-305,80,14,show?0xff3076eb:light?0xff899cb7:0xff506581);
+            dot(c,width-(show?319:337),66,10,WHITE);
+        }
         else fit(c,"移动「"+moving.name+"」 · 点击目标位置，可翻页",272,68,20,width-590,ink);
         box(c,width-276,39,width-158,93,16,down==EDIT?BLUE:light?0x18003488:0x24ffffff);
         text(c,moving==null?"管理应用":"取消移动",width-217,66,19,ink,false);
@@ -740,7 +766,12 @@ final class Dashboard extends View {
             if(down==GRID+index || app==moving)box(c,x-cellW*.44f,y-cellH*.46f,x+cellW*.44f,y+cellH*.46f,23,0x555f99ee);
             Bitmap b=home.catalog.icon(app);
             if(b!=null)image(c,b,x,y-19,Math.min(91,cellH*.58f));
-            else {dot(c,x,y-19,35,BLUE);text(c,"?",x,y-19,34,ink,false);}
+            else {dot(c,x,y-19,35,app.disabled()?0xff838b94:BLUE);text(c,"?",x,y-19,34,ink,false);}
+            if(app.disabled()){
+                dot(c,x+36,y-54,17,Color.WHITE);
+                dot(c,x+36,y-54,15,0xffe52e39);
+                box(c,x+27,y-56.5f,x+45,y-51.5f,2.5f,Color.WHITE);
+            }
             String name=app.name;
             p.setTextSize(21);
             if(p.measureText(name)>cellW-22) {
@@ -806,6 +837,7 @@ final class Dashboard extends View {
         if(home.pages.active())return -1;
         if(page!=0){
             if(y>=30 && y<97 && x>w-290 && x<w-145)return EDIT;
+            if(y>=30 && y<97 && x>w-490 && x<=w-290 && moving==null && !sorting)return SHOW_DISABLED;
             int n=gridIndex(x,y);
             return n>=0 && n<home.catalog.grid().size()?GRID+n:-1;
         }
@@ -859,6 +891,7 @@ final class Dashboard extends View {
                 switch(id) {
                     case Dock.QUICK:home.controls();break;
                     case EDIT:if(!cancelMove())home.visibility();break;
+                    case SHOW_DISABLED:toggleDisabled();break;
                     case END:home.map.endNavigation();break;
                     case 0:case 1:case 2:home.shortcut(id);break;
                     case 3:home.settings();break;
@@ -880,8 +913,12 @@ final class Dashboard extends View {
                             int n=favPage*PER_PAGE+id-ROW;
                             if(n<saved.size())home.confirmFavorite(saved.get(n));
                         }else if(id>=GRID && id-GRID<home.catalog.grid().size()){
-                            if(moving!=null){home.catalog.move(moving,id-GRID);cancelMove();}
-                            else home.launchApp(home.catalog.grid().get(id-GRID));
+                            Catalog.App app=home.catalog.grid().get(id-GRID);
+                            if(moving!=null){
+                                if(app.disabled())home.toast("请选择可启动的应用位置");
+                                else {home.catalog.move(moving,id-GRID);cancelMove();}
+                            }else if(app.disabled())home.organize(app,startX,startY);
+                            else home.launchApp(app);
                         }
                 }
             }

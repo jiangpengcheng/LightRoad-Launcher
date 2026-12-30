@@ -282,8 +282,14 @@ public final class Home extends Activity {
         menu=null;
         return true;
     }
-    void disable(cn.lightroad.manager.PackageActions actions){
-        dialog=actions.confirmDisable();
+    void changeEnabled(Catalog.App app,cn.lightroad.manager.PackageActions actions){
+        dialog=actions.confirmChange(()->{
+            // Some head units delay PACKAGE_CHANGED. Skip a second refresh if it already ran.
+            if(resumed && catalog.grid().contains(app)){
+                catalog.forget();
+                reconnect();
+            }
+        });
     }
     void hide(Catalog.App app){
         HashSet<String> items=new HashSet<>(catalog.hidden());

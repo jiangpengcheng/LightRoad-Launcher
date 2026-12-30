@@ -37,7 +37,7 @@ final class AppMenu extends FrameLayout {
         card.setBackground(round(light?0xfff9fbff:0xff122239,24));
         int pad=px(18);
         card.setPadding(pad,px(14),pad,pad);
-        String pkg=app.component.getPackageName();
+        String pkg=app.pkg;
         LinearLayout header=row(64);
         Bitmap icon=home.catalog.icon(app);
         if(icon!=null){
@@ -48,7 +48,7 @@ final class AppMenu extends FrameLayout {
         LinearLayout label=new LinearLayout(home);
         label.setOrientation(LinearLayout.VERTICAL);
         label.setPadding(px(12),0,px(10),0);
-        label.addView(text(app.name,23,ink));
+        label.addView(text(app.disabled()?"已停用 · "+app.name:app.name,23,ink));
         label.addView(text(internal?"轻途桌面 · 内置功能":pkg,15,soft));
         header.addView(label,new LinearLayout.LayoutParams(0,-2,1));
         TextView close=text("×",32,soft);
@@ -57,24 +57,28 @@ final class AppMenu extends FrameLayout {
         close.setOnClickListener(v->home.dismissMenu());
         header.addView(close,px(54),-1);
 
+        PackageActions actions=internal?null:PackageActions.find(home,pkg);
         LinearLayout first=row(62);
-        button(first,"打开应用",0xffffffff,0xff2869dc,()->home.launchApp(app));
+        if(app.disabled()){
+            if(actions!=null && actions.canEnable())button(first,"恢复启用 · ROOT",0xffffffff,0xff2869dc,
+                    ()->home.changeEnabled(app,actions));
+        }else button(first,"打开应用",0xffffffff,0xff2869dc,()->home.launchApp(app));
         if(internal)button(first,"隐藏与恢复",ink,tile,home::visibility);
         else button(first,"应用信息",ink,tile,()->PackageActions.details(home,pkg));
-        LinearLayout order=row(62);
-        button(order,"移动到指定位置",ink,tile,()->home.board.move(app));
-        button(order,"移到最前",ink,tile,()->{home.catalog.move(app,0);home.board.catalogChanged();});
-        LinearLayout manage=row(62);
-        button(manage,"隐藏应用",ink,tile,()->home.hide(app));
-        button(manage,"恢复默认排序",ink,tile,()->{home.catalog.resetOrder();home.board.catalogChanged();});
-
-        PackageActions actions=internal?null:PackageActions.find(home,pkg);
-        if(actions!=null && (actions.canDisable() || actions.canUninstall())){
-            LinearLayout system=row(62);
-            if(actions.canDisable())button(system,"停用应用 · ROOT",light?0xff955000:0xffffc675,
-                    light?0xffffefd6:0xff403326,()->home.disable(actions));
-            if(actions.canUninstall())button(system,"卸载应用",light?0xffbd2b37:0xffff9999,
-                    light?0xffffe6ea:0xff472838,actions::uninstall);
+        if(!app.disabled()){
+            LinearLayout order=row(62);
+            button(order,"移动到指定位置",ink,tile,()->home.board.move(app));
+            button(order,"移到最前",ink,tile,()->{home.catalog.move(app,0);home.board.catalogChanged();});
+            LinearLayout manage=row(62);
+            button(manage,"隐藏应用",ink,tile,()->home.hide(app));
+            button(manage,"恢复默认排序",ink,tile,()->{home.catalog.resetOrder();home.board.catalogChanged();});
+            if(actions!=null && (actions.canDisable() || actions.canUninstall())){
+                LinearLayout system=row(62);
+                if(actions.canDisable())button(system,"停用应用 · ROOT",light?0xff955000:0xffffc675,
+                        light?0xffffefd6:0xff403326,()->home.changeEnabled(app,actions));
+                if(actions.canUninstall())button(system,"卸载应用",light?0xffbd2b37:0xffff9999,
+                        light?0xffffe6ea:0xff472838,actions::uninstall);
+            }
         }
         int width=px(450),height=px(96)+(card.getChildCount()-1)*(px(62)+px(10));
         LayoutParams lp=new LayoutParams(width,-2,Gravity.TOP|Gravity.LEFT);

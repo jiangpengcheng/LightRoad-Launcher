@@ -18,7 +18,7 @@ public final class PackageActions {
     private final Activity owner;
     private final Sampler sampler;
     private final Sampler.Item item;
-    private static boolean disabling; // Accessed on the UI thread only.
+    private static boolean changing; // Accessed on the UI thread only.
 
     private PackageActions(Activity owner,Sampler sampler,Sampler.Item item) {
         this.owner=owner;
@@ -34,8 +34,9 @@ public final class PackageActions {
         } catch(PackageManager.NameNotFoundException | RuntimeException missing) { return null; }
     }
 
-    public boolean canUninstall() { return item.user && item.block==null && !item.sensitive(); }
+    public boolean canUninstall() { return item.enabled && item.user && item.block==null && !item.sensitive(); }
     public boolean canDisable() { return item.enabled && item.block==null; }
+    public boolean canEnable() { return !item.enabled && item.block==null; }
 
     public void uninstall() {
         if(canUninstall()) uninstall(owner,sampler,item);
@@ -45,29 +46,30 @@ public final class PackageActions {
         return !owner.isFinishing() && owner.getWindow().getDecorView().getWindowToken()!=null;
     }
 
-    public AlertDialog confirmDisable() {
-        if(!canDisable() || !attached()) return null;
+    public AlertDialog confirmChange(Runnable refresh) {
+        if(item.block!=null || !attached()) return null;
         return confirm(owner,item,false,()->{
-            if(attached()) disable(sampler,item);
+            if(attached()) change(sampler,item,refresh);
         });
     }
 
     // No sampling loop or resident worker for the launcher. Stopper rechecks the
     // selected package, user, role and installation stamp before it can call su.
-    private static void disable(Sampler sampler,Sampler.Item item) {
-        if(disabling) {
-            Toast.makeText(sampler.context,"请等待当前停用操作完成",Toast.LENGTH_SHORT).show();
+    private static void change(Sampler sampler,Sampler.Item item,Runnable refresh) {
+        if(changing) {
+            Toast.makeText(sampler.context,"请等待当前应用操作完成",Toast.LENGTH_SHORT).show();
             return;
         }
-        disabling=true;
+        changing=true;
         Handler main=new Handler(Looper.getMainLooper());
         new Thread(()->{
             String message=Stopper.change(sampler,item);
             main.post(()->{
-                disabling=false;
+                changing=false;
                 Toast.makeText(sampler.context,message,Toast.LENGTH_LONG).show();
+                refresh.run();
             });
-        },"LightRoad-disable").start();
+        },"LightRoad-package-state").start();
     }
 
     private static boolean launchSystem(Activity owner,String action,String pkg) {

@@ -5,13 +5,28 @@
     ./build.ps1
     ./tests/appmenu/fixture/build.ps1
     ./tests/appmenu/build.ps1
-    adb -s emulator-5580 install -r dist/LightRoad-0.8.0.apk
+    adb -s emulator-5580 install -r dist/LightRoad-0.8.4.apk
     adb -s emulator-5580 install -r build/appmenu/fixture.apk
     adb -s emulator-5580 install -r build/appmenu-test/menu-test.apk
     adb -s emulator-5580 shell am start -a android.settings.SETTINGS
     adb -s emulator-5580 shell am instrument -w -r cn.lightroad.menutest/cn.lightroad.home.AppMenuCheck
 
-AppMenuCheck 使用触摸事件检查长按、返回键、点空白关闭、拖动取消、同页和跨页移动、指定位置移动、隐藏和恢复。还会核对内置音乐、管家和系统设置的菜单。结束时恢复隐藏与排序偏好。自动检查不会点击卸载和停用。
+AppMenuCheck 使用触摸事件检查长按、返回键、点空白关闭、拖动取消、同页和跨页移动、指定位置移动、隐藏和恢复。还会核对内置音乐、管家和系统设置的菜单。结束时恢复隐藏、排序与「显示已停用」偏好。自动检查不会点击卸载和停用。
+
+## 显示已停用与恢复确认
+
+在同一台隔离模拟器上、卸载测试应用之前执行。以下命令需要具备 root 的 ADB shell，仅操作专用的「卸载测试」包。
+
+    adb -s emulator-5580 shell pm disable --user 0 cn.lightroad.menufixture
+    adb -s emulator-5580 shell am start -a android.settings.SETTINGS
+    adb -s emulator-5580 shell am instrument -w -r -e disabled true cn.lightroad.menutest/cn.lightroad.home.AppMenuCheck
+    adb -s emulator-5580 shell pm enable --user 0 cn.lightroad.menufixture
+
+检查默认关闭、打开后定位、重新创建列表后保留开关、已停用条目去重、灰度图标、红底白色减号、排序限制和快捷应用选择范围。单击和长按均应打开恢复菜单。用例核对恢复确认框里的包名和操作，点「取消」后验证测试包仍然停用，再关闭显示开关。即使用例失败，也要运行末行命令恢复测试包。
+
+若模拟器还允许轻途通过 su 执行操作，可在末行命令前手动验证恢复。回到应用页，打开「显示已停用」，点「卸载测试」→「恢复启用 · ROOT」，核对包名后确认。检查图标恢复正常并可打开，再用 `adb -s emulator-5580 shell pm list packages -e cn.lightroad.menufixture` 复核。
+
+0.8.4 已在 Android 4.4.2 x86 独立模拟器验证从 0.8.3 覆盖安装，两组 AppMenuCheck 均通过。模拟器拒绝应用的 su 请求时，轻途提示未获得 root，图标保持灰度。通过模拟器的 root ADB shell 执行管家 `Action.packageState` 为测试包生成的启用命令后，[图标恢复彩色](../../dist/LightRoad-0.8.4-Screens/restored.png)，点按可启动测试应用。尚未验证实车上的 su 授权。
 
 ## 系统卸载验证
 
