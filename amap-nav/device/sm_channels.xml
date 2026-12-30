@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sm_def_fn_config">ShowPhoneConnect=0|isNeedOpenAgroup=0|OpenAGroupVoiceCommFunc=0|isOpenAutomaticTripRecord=0|isNeedShowInterconnection=0|isSupportAlinkFunction=0|show_send2car=0|isNeedOpenForegroundSendToCar=0|isNeedSendLastMile=0|isNeedShowWeatherInfo=0|isSupportArNavi=0|isSocolEnable=0|isBackgroundWidgetRender=0|isBgBitMapRun=0|isNeedRouteGrowthAnimation=0|isNeedShowRouteOverviewAnimation=0|getDefaultFloatingWindowValue=0|IS_NEED_SHOW_FLOAT_WINDOW=0|isShowFeedbackBtn=0</string>
+</resources>

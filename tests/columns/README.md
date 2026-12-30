@@ -1,0 +1,23 @@
+# 三栏回归测试
+
+使用独立 Android 4.4.2 模拟器，安装项目原有的支持浮窗的高德 9.1 和当前轻途桌面。先让高德完成初始化。保持内置音乐处于停止状态，勿在车机或个人账号上运行测试。以下序列号按实际模拟器替换。
+
+在项目根目录执行以下命令。
+
+    ./build.ps1
+    ./tests/nav/test.ps1
+    ./tests/columns/build.ps1
+    adb -s emulator-5586 install -r dist/LightRoad-0.7.3.apk
+    adb -s emulator-5586 install -r tests/columns/build/columns-test.apk
+
+巡航测试会切换首页布局并在结束时恢复原偏好。检查竖屏地图与侧栏边界、常用地点、收藏与音乐触摸范围、歌词保留、进度条和横屏双栏。它使用合成的歌曲信息和两行测试文字，未连接音乐平台或播放音频。
+
+    adb -s emulator-5586 shell am instrument -w -r -e frame true cn.lightroad.columnstest/cn.lightroad.home.ColumnsCheck
+
+导航测试需要先选「竖屏三栏」，再让高德进入导航。仪器测试仅读取前两个路口的广播距离，检查转向卡和「结束」触摸位置，不点击该按钮，也不改变路线。
+
+    adb -s emulator-5586 shell am instrument -w -r -e frame true -e guiding true cn.lightroad.columnstest/cn.lightroad.home.ColumnsCheck
+
+两项测试都应输出 `PASS`。带 `-e frame true` 时，收到 `COLUMNS_MUSIC` 后停留 8 秒供截图。测试类和合成曲目信息不包含在桌面 APK 中。
+
+该版本高德以相对车标的距离上报两个路口，测试地点的原始值为 20 和 158，地图显示首个转向 20 米、随后 138 米。对应的差值和无效输入也由 `TurnTest` 和 `NavTest` 覆盖。

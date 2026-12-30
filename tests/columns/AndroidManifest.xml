@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.lightroad.columnstest">
+    <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="28"/>
+    <application android:label="轻途三栏布局测试" android:allowBackup="false"/>
+    <instrumentation android:name="cn.lightroad.home.ColumnsCheck" android:targetPackage="cn.lightroad.home"/>
+</manifest>

@@ -1,0 +1,15 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="cn.lightroad.loadtest" android:versionCode="1" android:versionName="1">
+    <uses-sdk android:minSdkVersion="14" android:targetSdkVersion="19"/>
+    <application android:label="双进程测试" android:allowBackup="false"
+        android:theme="@android:style/Theme.Holo.NoActionBar">
+        <activity android:name=".Start" android:exported="true"
+            android:launchMode="singleTask" android:screenOrientation="landscape">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <service android:name=".Worker" android:exported="false" android:process=":worker"/>
+    </application>
+</manifest>

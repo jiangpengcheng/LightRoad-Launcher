@@ -1,0 +1,16 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="cn.lightroad.manager" android:versionName="1.1" android:versionCode="2">
+    <uses-sdk android:minSdkVersion="14" android:targetSdkVersion="28" />
+    <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
+    <application android:label="轻途管家" android:icon="@drawable/manager"
+        android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen"
+        android:allowBackup="false">
+        <activity android:name=".Monitor" android:screenOrientation="landscape"
+            android:launchMode="singleTop" android:exported="true" android:windowSoftInputMode="adjustPan">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

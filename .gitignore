@@ -1,0 +1,7 @@
+build/
+testavd/
+/.codex-attachments/
+*.apk
+*.jks
+*.idsig
+dist/

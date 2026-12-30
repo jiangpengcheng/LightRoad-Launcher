@@ -1,0 +1,11 @@
+<resources>
+    <!-- rc.4 inlined exactly these three resource IDs. Pin them before aapt adds launcher resources. -->
+    <public type="drawable" name="ic_launcher" id="0x7f020000" />
+    <public type="layout" name="seek" id="0x7f030000" />
+    <public type="raw" name="isrg_root_x1" id="0x7f040000" />
+    <public type="raw" name="digicert_global_root_g2" id="0x7f040001" />
+    <style name="YuntuTheme" parent="@android:style/Theme.Holo.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">#0d0d11</item>
+        <item name="android:fontFamily">sans</item>
+    </style>
+</resources>

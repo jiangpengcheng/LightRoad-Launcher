@@ -1,0 +1,7 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.lightroad.tlstest">
+    <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="28"/>
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <application android:label="轻途音乐连接测试" android:allowBackup="false"/>
+    <instrumentation android:name="cn.lightroad.tlstest.TlsCheck"
+        android:targetPackage="cn.lightroad.tlstest"/>
+</manifest>

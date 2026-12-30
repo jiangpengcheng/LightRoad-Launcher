@@ -1,0 +1,6 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.lightroad.qqbridge">
+    <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="28"/>
+    <application android:label="云途桌面歌词联调" android:allowBackup="false"/>
+    <instrumentation android:name="io.github.yuntumusic.lr.MusicBridgeCheck"
+        android:targetPackage="io.github.yuntumusic.lr"/>
+</manifest>

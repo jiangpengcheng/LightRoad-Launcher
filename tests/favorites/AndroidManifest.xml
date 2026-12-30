@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.lightroad.favoritestest">
+    <uses-sdk android:minSdkVersion="14" android:targetSdkVersion="28"/>
+    <application android:label="轻途收藏界面测试" android:allowBackup="false"/>
+    <instrumentation android:name="cn.lightroad.home.FavoritesCheck" android:targetPackage="cn.lightroad.home"/>
+</manifest>

@@ -1,0 +1,46 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="cn.lightroad.home" android:versionCode="20" android:versionName="0.8.2">
+ <uses-sdk android:minSdkVersion="19" android:targetSdkVersion="28"/>
+ <uses-permission android:name="android.permission.ACCESS_WIFI_STATE"/>
+ <uses-permission android:name="android.permission.CHANGE_WIFI_STATE"/>
+ <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+ <uses-permission android:name="android.permission.BLUETOOTH"/>
+ <uses-permission android:name="android.permission.BLUETOOTH_ADMIN"/>
+ <uses-permission android:name="android.permission.WRITE_SETTINGS"/>
+ <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
+ <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES"/>
+ <uses-permission android:name="android.permission.INTERNET"/>
+ <uses-permission android:name="android.permission.WAKE_LOCK"/>
+ <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+ <application android:label="轻途桌面" android:allowBackup="false" android:theme="@android:style/Theme.Holo.NoActionBar.Fullscreen" android:icon="@drawable/icon">
+  <activity android:name=".Home" android:screenOrientation="landscape" android:launchMode="singleTask" android:exported="true" android:windowSoftInputMode="adjustPan">
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.HOME"/>
+    <category android:name="android.intent.category.DEFAULT"/>
+   </intent-filter>
+   <intent-filter>
+    <action android:name="android.intent.action.MAIN"/>
+    <category android:name="android.intent.category.LAUNCHER"/>
+   </intent-filter>
+  </activity>
+  <activity android:name=".ManagerPage" android:exported="false" android:screenOrientation="landscape"
+      android:label="轻途管家" android:icon="@drawable/manager" android:windowSoftInputMode="adjustPan"/>
+  <activity android:name="io.github.yuntumusic.qq.MainActivity" android:exported="false"
+      android:configChanges="keyboardHidden|orientation|screenSize" android:screenOrientation="landscape"
+      android:launchMode="singleTop" android:theme="@style/YuntuTheme"
+      android:label="音乐" android:icon="@drawable/music"/>
+  <service android:name="io.github.yuntumusic.qq.PlaybackService" android:exported="false"/>
+  <receiver android:name="io.github.yuntumusic.qq.MediaButtonReceiver" android:exported="false">
+   <intent-filter>
+    <action android:name="android.intent.action.MEDIA_BUTTON"/>
+   </intent-filter>
+  </receiver>
+  <service android:name=".MusicLink$Notices" android:label="轻途桌面 · 外部播放器歌名"
+      android:enabled="false" android:exported="true"
+      android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+   <intent-filter>
+    <action android:name="android.service.notification.NotificationListenerService"/>
+   </intent-filter>
+  </service>
+ </application>
+</manifest>
