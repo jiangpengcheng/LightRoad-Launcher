@@ -1,15 +1,35 @@
-# 轻途桌面 0.8.5
+# 轻途桌面
 
-横屏 Android 原生桌面。安装 [LightRoad-0.8.5.apk](dist/LightRoad-0.8.5.apk) 即可使用桌面、音乐、管家和分类设置。它们共用首页窗口和左栏，使用一个包名 `cn.lightroad.home`。最低支持 Android 4.4（API 19）。地图继续由车机上的修改版高德 9.1 提供，轻途不打包高德或第二套地图引擎。
+横屏 Android 车机桌面，在同一窗口中切换导航、音乐、管家和设置。支持 Android 4.4（API 19）及以上，包名为 `cn.lightroad.home`。地图由车机上已有的修改版高德 9.1 提供，轻途安装包不含高德。
+
+**[下载最新 APK](https://github.com/jiangpengcheng/LightRoad-Launcher/releases/latest)**　·　[所有版本](https://github.com/jiangpengcheng/LightRoad-Launcher/releases)　·　[构建与发布](#自动发布)
+
+在 Release 的 Assets 中选择 `LightRoad-版本号.apk`。同名的 `.sha256` 文件可用于校验下载内容。
+
+## 界面预览
+
+以下是轻途桌面 0.8.5 在 Android 4.4.2 模拟器中的实测截图。点击图片可查看原图。
+
+| 三栏首页 | 展开地图 |
+| :---: | :---: |
+| ![地图、常用地点和音乐并排显示](docs/screenshots/three.png) | ![地图展开后保留左侧栏，左下角可还原地图](docs/screenshots/expanded.png) |
+
+| 全部应用 | 桌面设置 |
+| :---: | :---: |
+| ![应用列表左侧显示四个常用应用、设置和主页键](docs/screenshots/apps.png) | ![在桌面与应用中选择主题和左侧快捷应用](docs/screenshots/settings.png) |
+
+| 轻途管家 · 日间 | 轻途管家 · 夜间 |
+| :---: | :---: |
+| ![浅色背景下的内存表盘、CPU 曲线和应用列表](docs/screenshots/manager-day.png) | ![深色背景下的内存表盘、CPU 曲线和应用列表](docs/screenshots/manager-night.png) |
 
 ## 侧栏、地图全屏和管家配色
 
-- 长按侧栏任一常用应用，或进入「设置 → 桌面与应用 → [左侧快捷应用](dist/LightRoad-0.8.5-Screens/settings.png)」，即可[分别设置四个位置](dist/LightRoad-0.8.5-Screens/shortcuts.png)。覆盖安装保留原来三个位置，第四个默认打开轻途管家。恢复默认后，前三项依次跟随导航、音乐和电话。
-- 侧栏的四个常用应用和齿轮位置固定。只有首页底部显示四宫格，点按打开[全部应用](dist/LightRoad-0.8.5-Screens/apps.png)。在应用页、音乐、管家和设置页，同一位置显示小房子，点一下回首页。
+- 长按侧栏任一常用应用，或进入「设置 → 桌面与应用 → [左侧快捷应用](docs/screenshots/settings.png)」，即可[分别设置四个位置](docs/screenshots/shortcuts.png)。覆盖安装保留原来三个位置，第四个默认打开轻途管家。恢复默认后，前三项依次跟随导航、音乐和电话。
+- 侧栏的四个常用应用和齿轮位置固定。只有首页底部显示四宫格，点按打开[全部应用](docs/screenshots/apps.png)。在应用页、音乐、管家和设置页，同一位置显示小房子，点一下回首页。
 - 点地图左下角的透明四角按钮可展开或还原地图。按钮外的拖动由高德处理。切换到其他页面时，按钮随地图收起。也可长按首页四宫格切换地图大小，展开后按返回键还原。
-- 内置管家跟随桌面的[日间](dist/LightRoad-0.8.5-Screens/manager-day.png)、[夜间](dist/LightRoad-0.8.5-Screens/manager-night.png)和自动昼夜设置。内存表盘、CPU 曲线和列表会在当前页面更新配色，保留选中的标签和筛选条件。
+- 内置管家跟随桌面的[日间](docs/screenshots/manager-day.png)、[夜间](docs/screenshots/manager-night.png)和自动昼夜设置。内存表盘、CPU 曲线和列表会在当前页面更新配色，保留选中的标签和筛选条件。
 
-在 Android 4.4.2 模拟器上用高德 9.1 检查了[三栏](dist/LightRoad-0.8.5-Screens/three.png)、[双栏](dist/LightRoad-0.8.5-Screens/two.png)、[展开](dist/LightRoad-0.8.5-Screens/expanded.png)、地图拖动和切页。另用测试浮窗检查透明区域和触摸范围。未在实车上测试。
+在 Android 4.4.2 模拟器上用高德 9.1 检查了[三栏](docs/screenshots/three.png)、[双栏](docs/screenshots/two.png)、[展开](docs/screenshots/expanded.png)、地图拖动和切页。另用测试浮窗检查透明区域和触摸范围。未在实车上测试。
 
 ## 显示和恢复已停用的应用
 
@@ -173,6 +193,16 @@ QQ 和网易云分别保留队列及选中曲目。退出对应平台的账号�
 - 不在桌面启动时加载播放页、采样线程或曲库。管家在前台才按 5 秒间隔刷新，可切为手动。内置音乐不启动独立进程或浮窗，播放时共用歌词请求，暂停后保留状态并挂起进度轮询。
 - 应用图标缓存上限 1 MiB，音乐封面缓存上限 1 MiB，封面单线程解码。静态壁纸后台缩小到最多 800×480 的 RGB_565 小图，离开首页所在的 Activity 时释放。缓存上限与整个进程的内存占用不同。
 - 导航接收器只在桌面前台使用，信号灯超过 3 秒没新数据即隐藏。请以道路和现场信号灯为准。
+
+## 自动发布
+
+将新版本合并或推送到 `master` 后，[Android APK 工作流](.github/workflows/release.yml) 会读取 [AndroidManifest.xml](AndroidManifest.xml) 的 `versionName` 和 `versionCode`。首次运行会发布当前版本。以后发版时同时递增这两个值即可，例如将 `0.8.5 / 23` 改为 `0.8.6 / 24`。无需手动打标签。
+
+- PR 只检查版本并运行导航和收藏测试，不读取签名文件或云途原包。
+- 发布时构建并校验包名、版本和签名证书，按触发提交创建 `v版本号` 标签和 Release，附上已签名的 APK 与 SHA-256 校验文件。已发布的完整版本会跳过，不会覆盖。
+- 构建失败后，可在 [Actions](https://github.com/jiangpengcheng/LightRoad-Launcher/actions/workflows/release.yml) 选择 `master` 重新运行。如已有同名草稿或附件不完整，请先检查对应的 Release。
+
+维护者首次配置或恢复构建输入时，在保管原签名 `local.jks` 和云途原包的本机登录 GitHub CLI，确认目标私有仓库后执行 `./.github/scripts/Set-ReleaseSecrets.ps1`。它通过标准输入设置加密的 `LIGHTROAD_KEYSTORE` 和 `YUNTU_APK_1` 至 `YUNTU_APK_6`。不要将这两个原文件提交到 Git。合并前请检查工作流及构建脚本对这些密钥的使用。
 
 ## 构建
 
