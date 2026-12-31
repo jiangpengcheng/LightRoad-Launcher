@@ -30,7 +30,6 @@ final class AmapLink extends BroadcastReceiver {
     private long nextDaylightQuery;
     private boolean retryDaylight;
     private final Runnable expire = this::clear;
-    private final Runnable tickSignal = this::refreshSignal;
     private int destination=-1;
     private final Runnable unanswered=()->finishDestination(-1);
     private boolean registered, requested, sentGuide;
@@ -41,10 +40,23 @@ final class AmapLink extends BroadcastReceiver {
     private int expandedWidth, expandedHeight;
     private long validUntil;
     private Turn turn;
-    private String road, signalText;
+    private String road;
     private long signalEnd, signalUntil;
-    private int signalColor;
+    private Signal signal;
+    private final Runnable tickSignal = () -> {
+        if (signal!=null) refreshSignal(signal.red);
+    };
     boolean installed, denied;
+
+    static final class Signal {
+        final boolean red;
+        final int seconds;
+
+        Signal(boolean red,int seconds) {
+            this.red=red;
+            this.seconds=seconds;
+        }
+    }
 
     AmapLink(Home home) { this.home = home; }
 
@@ -205,9 +217,9 @@ final class AmapLink extends BroadcastReceiver {
                 && home.prefs.getBoolean("nav_road",true) ? road : null;
     }
 
-    String signal() {
-        return signalText != null && SystemClock.elapsedRealtime() < signalUntil
-                && visible() != null && home.prefs.getBoolean("nav_countdown",false) ? signalText : null;
+    Signal signal() {
+        return signal != null && SystemClock.elapsedRealtime() < signalUntil
+                && visible() != null && home.prefs.getBoolean("nav_countdown",false) ? signal : null;
     }
 
     // Only a direct tap on a live AMap card can send a stop request. A broadcast
@@ -316,28 +328,26 @@ final class AmapLink extends BroadcastReceiver {
         int color=data.getInt("trafficLightStatus",-1);
         int seconds=data.getInt("redLightCountDownSeconds",-1);
         if ((color!=1 && color!=4) || seconds<=0 || seconds>300) {
-            if (signalText!=null) { resetSignal(); home.board.redrawTop(); }
+            if (signal!=null) { resetSignal(); home.board.redrawTop(); }
             return;
         }
         long now=SystemClock.elapsedRealtime();
-        signalColor=color;
         signalEnd=now+seconds*1000L;
         signalUntil=Math.min(signalEnd,now+SIGNAL_TTL);
         home.ui.removeCallbacks(tickSignal);
-        refreshSignal();
+        refreshSignal(color==1);
     }
 
-    private void refreshSignal() {
+    private void refreshSignal(boolean red) {
         long now=SystemClock.elapsedRealtime();
         if (now>=signalUntil || visible()==null || !home.prefs.getBoolean("nav_countdown",false)) {
             resetSignal();
             home.board.redrawTop();
             return;
         }
-        long seconds=(signalEnd-now+999)/1000;
-        String text=(signalColor==1?"红灯 ":"绿灯 ")+seconds+"秒";
-        if (!text.equals(signalText)) {
-            signalText=text;
+        int seconds=(int)((signalEnd-now+999)/1000);
+        if (signal==null || signal.red!=red || signal.seconds!=seconds) {
+            signal=new Signal(red,seconds);
             home.board.redrawTop();
         }
         // Only tick while fresh. Never predict a change to a different colour.
@@ -345,8 +355,8 @@ final class AmapLink extends BroadcastReceiver {
     }
 
     private void resetSignal() {
-        if (signalText!=null) home.ui.removeCallbacks(tickSignal);
-        signalText=null;
+        if (signal!=null) home.ui.removeCallbacks(tickSignal);
+        signal=null;
         signalUntil=0;
     }
 

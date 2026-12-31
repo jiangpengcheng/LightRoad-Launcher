@@ -55,7 +55,7 @@ final class Dashboard extends View {
     private String time="", day="";
     private float w,h,u=1, right,musicTop,mapEnd,navLeft,navEnd,navBottom;
     private boolean three;
-    private static final float MAP_START=106, CARD_RADIUS=26;
+    private static final float MAP_START=106, CARD_RADIUS=26, SIGNAL_WIDTH=120;
     private final Rect mapFrame=new Rect();
     private Shader places, player, emerald, backdrop;
     private int down=-1;
@@ -540,6 +540,17 @@ final class Dashboard extends View {
         fit(c,value,navLeft+92,y,21,navEnd-navLeft-113,WHITE);
     }
 
+    private void trafficLight(Canvas c,AmapLink.Signal signal,float x,float y){
+        box(c,x,y-18,x+SIGNAL_WIDTH,y+18,12,0xff0a2230);
+        // Lamp position also identifies the phase when the colours are hard to distinguish.
+        float active=x+(signal.red?16:56);
+        dot(c,x+(signal.red?56:16),y,7,0xff405765);
+        dot(c,x+36,y,7,0xff405765);
+        dot(c,active,y,10,signal.red?0x55ff524d:0x5531ed96);
+        dot(c,active,y,8,signal.red?0xffff524d:0xff31ed96);
+        text(c,String.valueOf(signal.seconds),x+91,y,25,signal.red?0xffff958b:0xff68ffb7,false);
+    }
+
     private void routeColumn(Canvas c,Turn f){
         float x=navLeft+23,end=navEnd-23,width=end-x,mid=(x+end)*.5f,height=h-40;
         panel(c,navLeft,20,navEnd,h-20,emerald);
@@ -556,7 +567,7 @@ final class Dashboard extends View {
         centeredFit(c,f.road,mid,20+height*.386f,31,width,WHITE);
         if(!f.then.isEmpty())centeredFit(c,"随后 "+f.then,mid,20+height*.477f,20,width+10,0xffd0f6ee);
 
-        String signal=home.map.signal();
+        AmapLink.Signal signal=home.map.signal();
         float line=20+height*.54f;
         box(c,x,line,end,line+1,0,0x38ffffff);
         boolean current=!f.currentRoad.isEmpty() && !f.road.startsWith("当前 · ");
@@ -564,10 +575,7 @@ final class Dashboard extends View {
         float step=height*.074f, y=20+height*.685f-(rows-1)*step/2;
         if(current){routeRow(c,y,"当前",f.currentRoad);y+=step;}
         if(!f.destination.isEmpty()){routeRow(c,y,"目的地",f.destination);y+=step;}
-        if(signal!=null){
-            text(c,"信号灯",x,y,18,0xffa4ded2,true);
-            text(c,signal,x+69,y,21,signal.startsWith("红")?0xffffbbaf:0xff85ffca,true);
-        }
+        if(signal!=null)trafficLight(c,signal,rows==1?mid-SIGNAL_WIDTH/2:x,y);
         float progressY=20+height*.825f;
         if(f.progress>=0){
             box(c,x,progressY-3,end,progressY+3,3,0x32ffffff);
@@ -596,14 +604,12 @@ final class Dashboard extends View {
         finish.set(end-98,27,end-6,96);
         box(c,end-91,36,end-14,87,15,down==END?0x70ff8c8c:0x2effffff);
         text(c,"结束",end-52,61,21,WHITE,false);
-        String signal=home.map.signal();
+        AmapLink.Signal signal=home.map.signal();
         centeredFit(c,f.distance,x+88+(width-165)*.5f,y-18,32,width-165,WHITE);
         fit(c,f.action+(f.simulated?" · 模拟":""),x+89,y+22,21,width-92,0xffb8f7e1);
-        fit(c,f.road,x,20+height*.62f,26,width-(signal==null?0:116),WHITE);
-        if(signal!=null){
-            box(c,end-130,20+height*.62f-18,end-15,20+height*.62f+18,15,0x52001229);
-            centeredFit(c,signal,end-72,20+height*.62f,18,108,signal.startsWith("红")?0xffffbbaf:0xff85ffca);
-        }
+        float roadY=20+height*.62f;
+        fit(c,f.road,x,roadY,26,width-(signal==null?0:SIGNAL_WIDTH),WHITE);
+        if(signal!=null)trafficLight(c,signal,end-15-SIGNAL_WIDTH,roadY);
         fit(c,f.remaining,x,20+height*.84f,19,width,0xffc4efea);
     }
 
