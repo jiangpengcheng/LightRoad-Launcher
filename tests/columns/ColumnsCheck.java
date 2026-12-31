@@ -79,6 +79,7 @@ public final class ColumnsCheck extends Instrumentation {
         else prefs.remove(AmapLink.THREE_PREF);
         check(prefs.commit(),"Could not restore layout preference");
         board.expanded=false;
+        board.navigate(0);
         board.closeFavorites();
         board.layoutCards();
         MusicLink.publish(oldFrame!=null?oldFrame:new Intent());
@@ -99,11 +100,38 @@ public final class ColumnsCheck extends Instrumentation {
     // Query dispatch without sending a tap, even when checking the transport buttons.
     private void expectHit(RectF rect,int id) throws Exception {
         check(!rect.isEmpty(),"Missing target "+id);
+        expectHit(rect.centerX(),rect.centerY(),id);
+    }
+    private void expectHit(float x,float y,int id) throws Exception {
         long now=SystemClock.uptimeMillis();
-        MotionEvent e=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,
-                rect.centerX()*scale,rect.centerY()*scale,0);
+        MotionEvent e=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,x*scale,y*scale,0);
         try {check((Integer)hit.invoke(board,e)==id,"Blocked target "+id);}
         finally {e.recycle();}
+    }
+    private void dock() throws Exception {
+        check(home.shortcuts.length==4,"Expected four shortcuts");
+        String key=home.prefs.getString("侧栏3",null);
+        Catalog.App expected=key==null?home.catalog.module(Catalog.MANAGER):home.catalog.binding(key);
+        Catalog.App fourth=home.shortcuts[3];
+        check(expected==null?key!=null && fourth==null:fourth!=null && expected.key.equals(fourth.key),
+                "Fourth shortcut binding mismatch");
+
+        float h=board.getHeight()/scale;
+        int[] ids={0,1,2,3,Dock.SETTINGS,Dock.MAIN};
+        for(int page=0;page<=1;page++){
+            draw();
+            for(int i=0;i<ids.length;i++)expectHit(53,72+i*(h-138)/5,ids[i]);
+            // Only tap the bottom button, never a user-selected app.
+            long now=SystemClock.uptimeMillis();
+            MotionEvent e=MotionEvent.obtain(now,now,MotionEvent.ACTION_DOWN,53*scale,(h-66)*scale,0);
+            try {
+                board.onTouchEvent(e);
+                e.setAction(MotionEvent.ACTION_UP);
+                board.onTouchEvent(e);
+            } finally {e.recycle();}
+            board.settle();
+            check(board.page==1-page && !board.expanded,"Bottom button did not switch home/grid");
+        }
     }
     private void player() throws Exception {
         check(!track.isEmpty() && hits[9].contains(track),"Progress outside music column");
@@ -123,6 +151,7 @@ public final class ColumnsCheck extends Instrumentation {
         board.expanded=false;
         check(wide.left==map.left && wide.width()>map.width() && map.equals(bounds()),
                 "Map size or dock changed on return");
+        if(!guiding)dock();
         Intent song=new Intent().putExtra("title","沿海公路").putExtra("artist","轻途测试")
                 .putExtra("line","蓝色路牌在风里摇晃").putExtra("next","下一站是海边的灯塔")
                 .putExtra("position",62000).putExtra("duration",204000)
@@ -204,7 +233,7 @@ public final class ColumnsCheck extends Instrumentation {
                 if(prepared)ui(()->{restore();return null;});
             }
             result.putString("test",guiding?"PASS guidance, end target, paused lyrics, seek, restore":
-                    "PASS portrait map, dock, places, paused lyrics, seek, favorites, two columns, restore");
+                    "PASS portrait map, four shortcuts, home/grid, places, paused lyrics, seek, favorites, two columns, restore");
             status=Activity.RESULT_OK;
         } catch(Throwable failure) {
             result.putString("test",android.util.Log.getStackTraceString(failure));

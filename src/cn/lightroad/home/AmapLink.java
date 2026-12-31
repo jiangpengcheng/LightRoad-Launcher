@@ -134,7 +134,7 @@ final class AmapLink extends BroadcastReceiver {
                     intent.putExtra("lr_ime_token",imeToken);
                 }
             }
-            home.corners.show(intent,bounds);
+            home.mapOverlay.show(intent,bounds);
             sentGuide = guide;
             if(!requested && home.daylight.automatic()){
                 // Give the overlay time to start. Never start a map just to ask for a theme.
@@ -144,14 +144,14 @@ final class AmapLink extends BroadcastReceiver {
             requested = true;
         } catch (SecurityException e) {
             home.ui.removeCallbacks(show);
-            home.corners.hide();
+            home.mapOverlay.hide();
             denied = true;
             home.board.invalidate();
         }
     }
 
     void hide() {
-        home.corners.hide();
+        home.mapOverlay.hide();
         home.ui.removeCallbacks(queryDaylight);
         clearInput();
         imeToken=null;

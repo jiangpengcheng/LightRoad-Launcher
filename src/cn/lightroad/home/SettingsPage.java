@@ -145,7 +145,7 @@ final class SettingsPage extends LinearLayout implements SharedPreferences.OnSha
         }
         start("布局与外观");
         link("静态壁纸","选择或移除图片",96,home.wallpaper::choose);
-        LinearLayout rail=entry("左侧快捷应用",null,96);
+        LinearLayout rail=entry("左侧快捷应用","可设置 "+Home.SHORTCUT_COUNT+" 个常用应用",96);
         for(Catalog.App app:home.shortcuts)icon(rail,app);
         arrow(rail,home::dockSettings);
         link("应用页","隐藏与恢复",96,home::visibility);
@@ -180,7 +180,7 @@ final class SettingsPage extends LinearLayout implements SharedPreferences.OnSha
             home.onBackPressed();
         });
         if(Build.VERSION.SDK_INT>=23)
-            link("地图圆角",home.corners.allowed()?"已允许轻途显示悬浮窗":"允许轻途显示悬浮窗",84,()->{
+            link("地图圆角与全屏按钮",home.mapOverlay.allowed()?"已允许轻途显示悬浮窗":"允许轻途显示悬浮窗",84,()->{
                 try{
                     home.startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
                             Uri.fromParts("package",home.getPackageName(),null)));

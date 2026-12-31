@@ -56,7 +56,7 @@ final class Table extends View {
     }
     private void title(Canvas c,String name,int col) {
         boolean chosen=owner.column==col;
-        int color=chosen?AQUA:SOFT;
+        int color=chosen?owner.colors.accent:owner.colors.muted;
         label(c,name+(chosen?(owner.descending?" ↓":" ↑"):""),x(col),23,16,color,col!=0,0);
     }
     private int key(float point) {
@@ -72,26 +72,27 @@ final class Table extends View {
     }
 
     @Override protected void onDraw(Canvas c) {
+        Palette colors=owner.colors;
         c.save();
         c.scale(getWidth()/869f,getHeight()/(header?47f:76f));
         if(header) {
-            c.drawColor(0xff1b293e);
+            c.drawColor(colors.header);
             title(c,owner.processes?"进程名称":"应用名称",0);
             title(c,owner.catalog?"类型":owner.processes?"PID":"进程数",1);
             title(c,owner.catalog?"UID":"CPU",2);
             title(c,owner.catalog?"状态":"PSS (MiB)",3);
             if(owner.processes)title(c,"RSS (MiB)",4);
         } else if(item!=null) {
-            if(isPressed()) c.drawColor(LIGHT);
-            p.setColor(LINE);p.setStrokeWidth(1);
+            if(isPressed()) c.drawColor(colors.control);
+            p.setColor(colors.line);p.setStrokeWidth(1);
             c.drawLine(20,75.5f,849,75.5f,p);
             rect.set(23,17,65,59);
             if (icon!=null) {
-                p.setColor(WHITE);p.setFilterBitmap(true);
+                p.setColor(Color.WHITE);p.setFilterBitmap(true);
                 c.drawBitmap(icon,null,rect,p);
             } else {
-                p.setColor(0xff293950);c.drawRoundRect(rect,11,11,p);
-                label(c,"# ",46,38,20,SOFT,true,0);
+                p.setColor(colors.control);c.drawRoundRect(rect,11,11,p);
+                label(c,"# ",46,38,20,colors.muted,true,0);
             }
             String top=item.label;
             String bottom=item.count>0||item.installed?item.pkg:item.name;
@@ -99,25 +100,25 @@ final class Table extends View {
                 top+=item.name.substring(item.pkg.length());
             if(top.equals(bottom) && !item.installed) bottom=item.state+"   ·   UID "+item.uid;
             float limit=x(1)-145;
-            label(c,top,81,25,20,WHITE,false,limit);
-            label(c,bottom,81,52,15,SOFT,false,limit);
+            label(c,top,81,25,20,colors.ink,false,limit);
+            label(c,bottom,81,52,15,colors.muted,false,limit);
             if(item.installed) {
-                label(c,item.category(),x(1),38,17,item.sensitive()?0xfff4b881:SOFT,true,117);
-                label(c,Integer.toString(item.uid),x(2),38,18,WHITE,true,0);
-                label(c,item.state,x(3),38,18,item.enabled?AQUA:0xffffad68,true,0);
+                label(c,item.category(),x(1),38,17,item.sensitive()?colors.warning:colors.muted,true,117);
+                label(c,Integer.toString(item.uid),x(2),38,18,colors.ink,true,0);
+                label(c,item.state,x(3),38,18,item.enabled?colors.accent:colors.warning,true,0);
             } else {
-                label(c,String.valueOf(item.count>0?item.count:item.pid),x(1),38,18,0xffc5d4e7,true,0);
-                label(c,cpu(item.cpu),x(2),38,18,item.cpu>15?0xffffad68:WHITE,true,0);
-                label(c,mib(item.pss),x(3),38,21,AQUA,true,0);
-                if(owner.processes)label(c,mib(item.rss),x(4),38,18,WHITE,true,0);
+                label(c,String.valueOf(item.count>0?item.count:item.pid),x(1),38,18,colors.number,true,0);
+                label(c,cpu(item.cpu),x(2),38,18,item.cpu>15?colors.warning:colors.ink,true,0);
+                label(c,mib(item.pss),x(3),38,21,colors.accent,true,0);
+                if(owner.processes)label(c,mib(item.rss),x(4),38,18,colors.ink,true,0);
             }
             if(item.block!=null) {
-                p.setStrokeWidth(2);p.setColor(0xff8295ae);p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(2);p.setColor(colors.lock);p.setStyle(Paint.Style.STROKE);
                 rect.set(829,28,839,42);c.drawArc(rect,180,180,false,p);
                 p.setStyle(Paint.Style.FILL);rect.set(826,35,842,47);c.drawRoundRect(rect,2,2,p);
-                p.setColor(PANEL);c.drawCircle(834,40,1.5f,p);
+                p.setColor(colors.panel);c.drawCircle(834,40,1.5f,p);
             } else {
-                p.setColor(0xffb2c6e1);p.setStrokeWidth(3);p.setStrokeCap(Paint.Cap.ROUND);
+                p.setColor(colors.arrow);p.setStrokeWidth(3);p.setStrokeCap(Paint.Cap.ROUND);
                 c.drawLine(831,31,838,38,p);c.drawLine(838,38,831,45,p);
             }
         }

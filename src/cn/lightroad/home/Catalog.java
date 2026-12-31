@@ -80,17 +80,19 @@ final class Catalog {
     void migrate() {
         if(prefs.getBoolean("unified",false))return;
         SharedPreferences.Editor edit=prefs.edit();
-        for(String key:new String[]{"音乐","侧栏0","侧栏1","侧栏2"}){
-            String old=prefs.getString(key,"");
-            ComponentName cn=ComponentName.unflattenFromString(old);
-            if(cn==null)continue;
-            String pkg=cn.getPackageName();
-            if(pkg.equals(MusicLink.PACKAGE)||pkg.equals(MusicLink.BRIDGE))
-                edit.putString(key,new ComponentName(home,MUSIC).flattenToString());
-            else if(pkg.equals("cn.lightroad.manager"))
-                edit.putString(key,new ComponentName(home,MANAGER).flattenToString());
-        }
+        migrateBinding(edit,"音乐");
+        for(int i=0;i<Home.SHORTCUT_COUNT;i++)migrateBinding(edit,"侧栏"+i);
         edit.putBoolean("unified",true).apply();
+    }
+
+    private void migrateBinding(SharedPreferences.Editor edit,String key) {
+        ComponentName cn=ComponentName.unflattenFromString(prefs.getString(key,""));
+        if(cn==null)return;
+        String pkg=cn.getPackageName();
+        if(pkg.equals(MusicLink.PACKAGE)||pkg.equals(MusicLink.BRIDGE))
+            edit.putString(key,new ComponentName(home,MUSIC).flattenToString());
+        else if(pkg.equals("cn.lightroad.manager"))
+            edit.putString(key,new ComponentName(home,MANAGER).flattenToString());
     }
 
     App find(ComponentName cn) {

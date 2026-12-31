@@ -4,19 +4,20 @@ import android.graphics.*;
 
 /** Same rail and touch targets on the home, grid and embedded pages. */
 final class Dock {
-    static final int FULL=7, QUICK=24;
+    static final int QUICK=24, SETTINGS=29, MAIN=30;
+    private static final int[] ACTIONS={0,1,2,3,SETTINGS,MAIN};
     private static final int WHITE=0xfff8fbff;
-    private static final int[] DOCK={0xff397afa,0xfff55472,0xff16b996,0xff33435a,0xff24334b};
+    private static final int[] DOCK={0xff397afa,0xfff55472,0xff16b996,0xff45608a,0xff33435a,0xff24334b};
     private final Paint p=new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Path path=new Path();
     private final RectF rect=new RectF();
-    private final RectF[] hits=new RectF[8];
+    private final RectF[] hits=new RectF[ACTIONS.length];
     Dock(){for(int i=0;i<hits.length;i++)hits[i]=new RectF();}
-    int hit(float x,float y,int page) {
+    int hit(float x,float y) {
         if(x<0||x>=106)return -1;
         if(y<=32)return QUICK;
-        for(int i=0;i<5;i++)if(hits[i].contains(x,y))return i;
-        return page<=0 && hits[FULL].contains(x,y)?FULL:-1;
+        for(int i=0;i<hits.length;i++)if(hits[i].contains(x,y))return ACTIONS[i];
+        return -1;
     }
     private void box(Canvas c,float l,float t,float x,float y,float rad,int color) {
         rect.set(l,t,x,y);p.setColor(color);c.drawRoundRect(rect,rad,rad,p);
@@ -35,23 +36,24 @@ final class Dock {
         c.drawBitmap(icon,null,rect,p);
     }
 
-    void draw(Canvas c,float h,int page,int down,boolean expanded,boolean light,QuickPanel quick,Catalog catalog,Catalog.App[] shortcuts) {
+    void draw(Canvas c,float h,boolean onHome,int down,boolean light,QuickPanel quick,Catalog catalog,Catalog.App[] shortcuts) {
         quick.draw(c,53,16,light);
-        float x=53;
-        for(int i=0;i<5;i++){
-            float y=72+i*(h-138)/5;
+        float x=53,step=(h-138)/(ACTIONS.length-1);
+        for(int i=0;i<ACTIONS.length;i++){
+            int action=ACTIONS[i];
+            float y=72+i*step;
             hits[i].set(x-43,y-43,x+43,y+43);
-            if(i<3) {
-                Bitmap icon=catalog.icon(shortcuts[i]);
+            if(action<Home.SHORTCUT_COUNT) {
+                Bitmap icon=catalog.icon(shortcuts[action]);
                 if(icon!=null){
-                    if(down==i)box(c,x-37,y-37,x+37,y+37,20,0xff294474);
+                    if(down==action)box(c,x-37,y-37,x+37,y+37,20,0xff294474);
                     image(c,icon,x,y,63);
                     continue;
                 }
             }
-            box(c,x-29,y-29,x+29,y+29,18,down==i?0xff78afff:DOCK[i]);
+            box(c,x-29,y-29,x+29,y+29,18,down==action?0xff78afff:DOCK[i]);
             c.save();c.translate(x,y);
-            switch(i){
+            switch(action){
                 case 0:shape(c,WHITE,14,-16,6,17,-2,4,-17,-2);break;
                 case 1:
                     dot(c,-9,10,6,WHITE);dot(c,9,6,6,WHITE);
@@ -59,36 +61,15 @@ final class Dock {
                 case 2:
                     shape(c,WHITE,-16,-12,-9,-16,-3,-6,-7,-2,-3,4,3,8,7,3,16,9,13,16,6,16,-4,11,-12,3,-16,-6);break;
                 case 3:
+                    box(c,-15,-2,15,2,2,WHITE);box(c,-2,-15,2,15,2,WHITE);break;
+                case SETTINGS:
                     for(int j=0;j<8;j++){box(c,-3,-17,3,-10,1,WHITE);c.rotate(45);}
                     dot(c,0,0,13,WHITE);dot(c,0,0,6,DOCK[i]);break;
-                case 4:
-                    if(page!=0)shape(c,WHITE,-18,-1,0,-17,18,-1,14,-1,14,15,4,15,4,3,-4,3,-4,15,-14,15,-14,-1);
+                case MAIN:
+                    if(!onHome)shape(c,WHITE,-18,-1,0,-17,18,-1,14,-1,14,15,4,15,4,3,-4,3,-4,15,-14,15,-14,-1);
                     else for(int j=0;j<4;j++){box(c,2,2,15,15,4,WHITE);c.rotate(90);}break;
             }
             c.restore();
         }
-        // Stay entirely to the left of the external, touchable map window.
-        if(page<0) {
-            float y=h-66;
-            hits[FULL].set(4,y-49,102,y+49);
-            box(c,x-30,y-30,x+30,y+30,18,down==FULL?0xff78afff:0xff33435a);
-            c.save();c.translate(x,y);
-            for(int j=0;j<4;j++){box(c,2,2,15,15,4,WHITE);c.rotate(90);}
-            c.restore();
-            return;
-        }
-        if(page!=0)return;
-        float y=h-66;
-        hits[FULL].set(4,y-49,102,y+49);
-        box(c,x-31,y-31,x+31,y+31,19,down==FULL?0xff87bcff:expanded?0xff225ebf:0xff3575f5);
-        c.save();c.translate(x,y);
-        p.setStrokeWidth(3.6f);p.setStrokeCap(Paint.Cap.ROUND);p.setColor(WHITE);
-        for(int i=0;i<4;i++){
-            int a=expanded?5:14,b=expanded?15:4;
-            c.drawLine(a,a,b,a,p);c.drawLine(a,a,a,b,p);c.rotate(90);
-        }
-        p.setStrokeCap(Paint.Cap.BUTT);p.setStrokeWidth(0);
-        c.restore();
     }
-
 }

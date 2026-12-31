@@ -78,9 +78,12 @@ final class ModuleHost extends FrameLayout {
     boolean coversBoard(){ return active() && !drag && motion==null && current.view.getTranslationX()==0; }
     String page(){return current==null?null:current.key;}
     void refresh(){
-        if(current!=null && current.view instanceof SettingsPage)((SettingsPage)current.view).refresh();
-        if(current!=null && Catalog.MUSIC.equals(current.key))
-            io.github.yuntumusic.qq.MusicAccount.refreshTheme(current.child.getCurrentActivity());
+        if(current==null)return;
+        if(current.view instanceof SettingsPage)((SettingsPage)current.view).refresh();
+        Activity child=current.child==null?null:current.child.getCurrentActivity();
+        if(child instanceof ManagerPage)((ManagerPage)child).refreshTheme();
+        else if(child!=null && Catalog.MUSIC.equals(current.key))
+            io.github.yuntumusic.qq.MusicAccount.refreshTheme(child);
     }
     void musicSettings(){
         show(SETTINGS);
@@ -105,7 +108,7 @@ final class ModuleHost extends FrameLayout {
     void back(){
         if(current==null || leaving)return;
         Activity a=current.child==null?null:current.child.getCurrentActivity();
-        if(a==null)close(0);else a.onBackPressed();
+        if(a==null)close();else a.onBackPressed();
     }
     private void keyboard(){
         if(current==null || !current.view.hasFocus())return;
@@ -140,15 +143,14 @@ final class ModuleHost extends FrameLayout {
         animatePage(false);
     }
 
-    private void prepareReturn(int grid) {
+    private void prepareReturn() {
         keyboard();
-        home.board.behind(grid);
-        home.board.invalidate();
+        home.board.prepareHome();
     }
-    void close(int grid){
+    void close(){
         if(current==null || leaving)return;
         settle();
-        prepareReturn(grid);
+        prepareReturn();
         animatePage(true);
     }
     private void settle(){
@@ -216,7 +218,7 @@ final class ModuleHost extends FrameLayout {
         float dx=e.getX()-originX,dy=Math.abs(e.getY()-originY);
         if(dx>slop && dx>1.5f*dy){
             drag=true;
-            prepareReturn(0);
+            prepareReturn();
             current.view.setTranslationX(Math.max(0,dx-slop));
             return true;
         }

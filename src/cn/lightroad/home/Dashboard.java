@@ -45,7 +45,7 @@ final class Dashboard extends View {
     private int scrub;
     private long mapGraceUntil;
     private final Dock dock=new Dock();
-    private static final int FULL=7, PLACE=12, GRID=100;
+    private static final int PLACE=12, GRID=100;
     private static final String[] PLACES={"家","公司","收藏"};
     private static final int[] ACCENTS={0xff69e7c7,0xff87beff,0xffffce71};
     private static final int[] DAY_ACCENTS={0xff047964,0xff185ac2,0xffb46b04};
@@ -75,7 +75,7 @@ final class Dashboard extends View {
         home=owner;
         for(int i=0;i<hits.length;i++)hits[i]=new RectF();
         setOnLongClickListener(v -> {
-            if(down<0 || (down>2 && down!=4 && down!=9 && down<GRID))return false;
+            if(down<0 || (down>=Home.SHORTCUT_COUNT && down!=Dock.MAIN && down!=9 && down<GRID))return false;
             int pressed=down;
             down=-1;
             cancelled=true;
@@ -93,8 +93,8 @@ final class Dashboard extends View {
             }
             else if(pressed==9 && home.music.paired())home.bridgeHelp();
             else if(pressed==9)home.local.configure();
-            else if(pressed==4 && home.pages.active())home.pages.close(0);
-            else if(pressed==4 && page==0)toggleMap();
+            else if(pressed==Dock.MAIN && home.pages.active())home.pages.close();
+            else if(pressed==Dock.MAIN && page==0)toggleMap();
             else home.dockSettings();
             return true;
         });
@@ -149,7 +149,7 @@ final class Dashboard extends View {
 
     void backgroundChanged(){
         invalidate();
-        home.corners.refresh();
+        home.mapOverlay.refresh();
     }
 
     boolean drawBackdrop(Canvas c){
@@ -158,6 +158,7 @@ final class Dashboard extends View {
     }
 
     float cardRadiusPx(){return u*CARD_RADIUS;}
+    int pixels(float units){return Math.round(u*units);}
 
     // Align the waiting panel and the external window on the same physical pixels.
     private void computeMapFrame(Rect out){
@@ -175,7 +176,7 @@ final class Dashboard extends View {
     }
 
     void toggleMap() {
-        if(page!=0)return;
+        if(page!=0 || home.pages.active())return;
         home.map.dismissInput();
         closeFavorites();
         expanded=!expanded;
@@ -270,10 +271,10 @@ final class Dashboard extends View {
         return Math.max(1,(home.catalog.grid().size()+CAPACITY-1)/CAPACITY);
     }
 
-    // Pick the surface revealed by the outgoing module without starting a second animation.
-    void behind(int dest){
+    // Reveal home behind a sliding module without starting a second animation.
+    void prepareHome(){
         settle();
-        page=dest;
+        page=0;
         invalidate();
     }
 
@@ -821,7 +822,7 @@ final class Dashboard extends View {
             grid(c,page,offset);
             c.restore();
         }
-        dock.draw(c,h,home.pages.active()?-1:page,down,expanded,light,home.quick,home.catalog,home.shortcuts);
+        dock.draw(c,h,page==0 && !home.pages.active(),down,light,home.quick,home.catalog,home.shortcuts);
         if(sorting){
             float x=Math.max(55,Math.min(fingerX,w-55)),y=Math.max(55,fingerY-44);
             box(c,x-55,y-55,x+55,y+55,26,0xdd285baf);
@@ -839,7 +840,7 @@ final class Dashboard extends View {
     }
     private int hit(MotionEvent event) {
         float x=event.getX()/u,y=event.getY()/u;
-        if(x<MAP_START)return dock.hit(x,y,home.pages.active()?-1:page);
+        if(x<MAP_START)return dock.hit(x,y);
         if(home.pages.active())return -1;
         if(page!=0){
             if(y>=30 && y<97 && x>w-290 && x<w-145)return EDIT;
@@ -855,7 +856,7 @@ final class Dashboard extends View {
         if(!expanded && home.music.seekable && track.contains(x,y))return SEEK;
         if(!expanded && !showingFavorites && home.map.visible()==null)
             for(int i=PLACE;i<PLACE+3;i++)if(hits[i].contains(x,y))return i;
-        for(int i=expanded?FULL:11;i>=5;i--)if(i!=9 && hits[i].contains(x,y))return i;
+        for(int i=expanded?6:11;i>=5;i--)if(i!=9 && hits[i].contains(x,y))return i;
         return !expanded && hits[9].contains(x,y)?9:-1;
     }
 
@@ -890,7 +891,7 @@ final class Dashboard extends View {
             }else if(drag && showingFavorites && startX>=navLeft*u && startX<=navEnd*u && saved!=null && Math.abs(dy)>68*u && Math.abs(dy)>Math.abs(dx)){
                 favPage=Math.max(0,Math.min((saved.size()-1)/PER_PAGE,favPage+(dy<0?1:-1)));
             }else if(drag && Math.abs(dx)>=68*u && Math.abs(dx)>1.4f*Math.abs(dy)) {
-                if(home.pages.active()){if(dx>0)home.pages.close(0);}
+                if(home.pages.active()){if(dx>0)home.pages.close();}
                 else navigate(page+(dx<0?1:-1));
             } else if(down>=0 && !drag) {
                 down=-1;
@@ -899,12 +900,11 @@ final class Dashboard extends View {
                     case EDIT:if(!cancelMove())home.visibility();break;
                     case SHOW_DISABLED:toggleDisabled();break;
                     case END:home.map.endNavigation();break;
-                    case 0:case 1:case 2:home.shortcut(id);break;
-                    case 3:home.settings();break;
-                    case 4:if(home.pages.active())home.pages.close(0);else navigate(page==0?1:0);break;
+                    case 0:case 1:case 2:case 3:home.shortcut(id);break;
+                    case Dock.SETTINGS:home.settings();break;
+                    case Dock.MAIN:if(home.pages.active())home.pages.close();else navigate(page==0?1:0);break;
                     case 5:home.openRole(true);break;
                     case 6:home.map.resume(home.navigationPackage());break;
-                    case FULL:if(home.pages.active())home.pages.close(1);else toggleMap();break;
                     case 8:home.media(KeyEvent.KEYCODE_MEDIA_PREVIOUS);break;
                     case 9:home.openRole(false);break;
                     case 10:home.media(KeyEvent.KEYCODE_MEDIA_NEXT);break;

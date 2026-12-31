@@ -25,18 +25,19 @@ public final class Home extends Activity {
     Dashboard board;
     ModuleHost pages;
     AmapLink map;
-    MapCorners corners;
+    MapOverlay mapOverlay;
     Daylight daylight;
     MusicLink music;
     LocalLyrics local;
     Favorites favorites;
     Catalog catalog;
-    final Catalog.App[] shortcuts=new Catalog.App[3];
-    private final String[] bindings=new String[3];
+    static final int SHORTCUT_COUNT=4;
+    private static final String[] ROLES={"导航","音乐","电话"};
+    final Catalog.App[] shortcuts=new Catalog.App[SHORTCUT_COUNT];
+    private final String[] bindings=new String[SHORTCUT_COUNT];
     private Catalog.App nav, player;
     String musicTitle;
     boolean resumed;
-    static final String[] ROLES={"导航","音乐","电话"};
 
     private final Runnable tick=new Runnable() {
         public void run() {
@@ -62,7 +63,7 @@ public final class Home extends Activity {
         catalog=new Catalog(this);
         catalog.migrate();
         map=new AmapLink(this);
-        corners=new MapCorners(this);
+        mapOverlay=new MapOverlay(this);
         music=new MusicLink(this);
         local=new LocalLyrics(this);
         favorites=new Favorites(this);
@@ -138,7 +139,7 @@ public final class Home extends Activity {
         }
     }
     @Override public void finishFromChild(Activity child) {
-        if(pages.owns(child))pages.close(0);
+        if(pages.owns(child))pages.close();
     }
     @Override public void onBackPressed() {
         if(pages.active()){pages.back();return;}
@@ -157,7 +158,7 @@ public final class Home extends Activity {
         board.closeFavorites();
         board.cancelMove();
         if(!ModuleHost.MUSIC.equals(intent.getAction())){
-            if(pages.active())pages.close(0);else board.navigate(0);
+            if(pages.active())pages.close();else board.navigate(0);
         }
         route(intent);
         map.request();
@@ -176,8 +177,9 @@ public final class Home extends Activity {
         nav=catalog.role("导航");
         player=catalog.role("音乐");
         musicTitle=player==null?"我的音乐":player.name;
-        for(int i=0;i<3;i++) {
-            bindings[i]=prefs.getString("侧栏"+i,ROLES[i]);
+        for(int i=0;i<SHORTCUT_COUNT;i++) {
+            String fallback=i<ROLES.length?ROLES[i]:new ComponentName(this,Catalog.MANAGER).flattenToString();
+            bindings[i]=prefs.getString("侧栏"+i,fallback);
             shortcuts[i]=catalog.binding(bindings[i]);
         }
         board.closeFavorites();
@@ -306,12 +308,12 @@ public final class Home extends Activity {
     }
     void guide() {
         dialog=new AlertDialog.Builder(this).setTitle("桌面与地图")
-            .setMessage("请停车操作。在右侧卡片左滑进入应用页，左右滑动翻页，点击左栏的小房子返回首页。音乐、管家和设置页面都可以向右滑动回首页。长按左侧应用图标进入快捷设置。点左上角或从右侧顶部下滑，调节连接、音量和亮度。长按应用页图标，松手可管理应用，继续拖动可排序，在左右边缘停留可翻页。\n\n先打开支持浮窗的改版高德，等地图加载后按 HOME 返回。点左栏最下方的四角按钮展开或还原地图。地图上的拖动留给高德。\n\n当前导航  "+navigationPackage())
+            .setMessage("请停车操作。在右侧卡片左滑进入应用页，左右滑动翻页，点击左栏的小房子返回首页。音乐、管家和设置页面都可以向右滑动回首页。长按左栏任一应用图标，可设置四个常用应用。点左上角或从右侧顶部下滑，调节连接、音量和亮度。长按应用页图标，松手可管理应用，继续拖动可排序，在左右边缘停留可翻页。\n\n先打开支持浮窗的改版高德，等地图加载后按 HOME 返回。点地图左下角的悬浮按钮展开或还原地图，也可长按首页左下角的四宫格。地图上的拖动留给高德。\n\n当前导航  "+navigationPackage())
             .setPositiveButton("知道了",null).show();
     }
     void dockSettings() {
-        String[] rows=new String[3];
-        for(int j=0;j<3;j++) {
+        String[] rows=new String[SHORTCUT_COUNT];
+        for(int j=0;j<rows.length;j++) {
             String b=bindings[j];
             boolean follow="导航".equals(b)||"音乐".equals(b)||"电话".equals(b);
             rows[j]="位置 "+(j+1)+"　 ·　"+label(shortcuts[j],follow?b:"应用不可用")+(follow?"    〔跟随"+b+"〕":"");
@@ -319,7 +321,9 @@ public final class Home extends Activity {
         dialog=new AlertDialog.Builder(this).setTitle("左侧快捷应用　从上到下")
                 .setItems(rows,(d,i)->pick("侧栏"+i,i))
                 .setNeutralButton("恢复默认",(d,i)->{
-                    prefs.edit().remove("侧栏0").remove("侧栏1").remove("侧栏2").apply();
+                    SharedPreferences.Editor edit=prefs.edit();
+                    for(int j=0;j<SHORTCUT_COUNT;j++)edit.remove("侧栏"+j);
+                    edit.apply();
                     reconnect();
                 }).setNegativeButton("返回",null).show();
     }
@@ -331,7 +335,7 @@ public final class Home extends Activity {
                     (!"音乐".equals(slot)||!Catalog.MUSIC.equals(a.component.getClassName())))continue;
             choices.add(a);
         }
-        int offset=position<0?0:3;
+        int offset=position<0?0:ROLES.length;
         String[] names=new String[choices.size()+offset];
         for(int i=0;i<offset;i++)names[i]="跟随"+ROLES[i]+"应用";
         for(int i=0;i<choices.size();i++) {

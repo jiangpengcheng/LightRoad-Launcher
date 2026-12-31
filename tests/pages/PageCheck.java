@@ -2,6 +2,9 @@ package cn.lightroad.home;
 
 import android.app.*;
 import android.content.*;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
 import android.graphics.Rect;
 import android.media.AudioManager;
 import android.os.*;
@@ -11,6 +14,7 @@ import java.util.concurrent.FutureTask;
 
 /** KitArm only. Uses the real view hierarchy without login or audio playback. */
 public final class PageCheck extends Instrumentation {
+    private static final int HOME_X=56, HOME_Y=603;
     private Home home;
     private Dashboard rail;
     private IBinder token;
@@ -54,6 +58,14 @@ public final class PageCheck extends Instrumentation {
         check(home.board==rail && rail.getWindowToken()==token && home.hasWindowFocus(),"changed home window");
         check(home.pages.getLeft()==111 && home.pages.getRight()==1280,"rail width");
     }
+    private void verifyHomeButton(){
+        Bitmap strip=Bitmap.createBitmap(home.pages.getLeft(),rail.getHeight(),Bitmap.Config.ARGB_8888);
+        try{
+            rail.draw(new Canvas(strip));
+            // The house is solid at its center. The app grid has a dark gap there.
+            check(Color.red(strip.getPixel(HOME_X,HOME_Y))>220,"missing bottom home icon on "+home.pages.page());
+        }finally{strip.recycle();}
+    }
     private void open(String key) throws Exception {
         main(()->{
             if(ModuleHost.SETTINGS.equals(key))home.settings();
@@ -76,6 +88,7 @@ public final class PageCheck extends Instrumentation {
         main(()->{
             verifyWindow();
             check(home.pages.coversBoard() && home.pages.getChildCount()==1,"offscreen pages retained");
+            verifyHomeButton();
             check(!rail.mapBounds(new Rect()),"map overlaps module");
             check(!text(home.pages).contains("云途"),"unexpected branding");
         });
@@ -267,6 +280,21 @@ public final class PageCheck extends Instrumentation {
             });
             stage("MUSIC_THEME");
             back();
+            open(Catalog.MANAGER);
+            main(()->check(find(home.pages,TextView.class,"仅第三方").performClick(),"manager filter"));
+            for(int state:new int[]{37,38}){
+                boolean light=state==37;
+                main(()->{
+                    palette(state);
+                    TextView title=(TextView)find(home.pages,TextView.class,"轻途管家");
+                    check(rail.isLight()==light && title.getCurrentTextColor()==(light?0xff132745:0xfff4f8ff),
+                            "manager palette "+state);
+                    check(find(home.pages,TextView.class,"✓ 第三方")!=null,"manager lost filter");
+                    verifyWindow();
+                });
+                stage(light?"MANAGER_DAY":"MANAGER_NIGHT");
+            }
+            back();
         }finally{
             main(()->{
                 SharedPreferences.Editor e=prefs.edit();
@@ -324,6 +352,13 @@ public final class PageCheck extends Instrumentation {
             SystemClock.sleep(480);
             open(Catalog.MANAGER);
             stage("MANAGER");
+            main(()->{
+                long t=SystemClock.uptimeMillis();
+                touch(t,0,MotionEvent.ACTION_DOWN,HOME_X,HOME_Y);
+                touch(t,1,MotionEvent.ACTION_UP,HOME_X,HOME_Y);
+            });
+            returned();
+            open(Catalog.MANAGER);
             back();
             open(Catalog.MUSIC);
             open(ModuleHost.SETTINGS);
@@ -335,11 +370,11 @@ public final class PageCheck extends Instrumentation {
                 home.settings();
                 home.pages.show(Catalog.MUSIC);
                 home.pages.show(Catalog.MANAGER);
-                home.pages.close(0);
+                home.pages.close();
             });
             returned();
             code=Activity.RESULT_OK;
-            out.putString("test","PASS "+openCount+" slide-ins, real music service binding, same window, rail, settings, seek, vertical and short drags, swipe home, app grid, Back, rapid switching, map, view release");
+            out.putString("test","PASS "+openCount+" slide-ins, real music service binding, same window, rail, home button, settings, seek, vertical and short drags, swipe home, app grid, Back, rapid switching, map, view release");
         }catch(Throwable error){
             out.putString("test",android.util.Log.getStackTraceString(error));
         }finally{finish(code,out);}

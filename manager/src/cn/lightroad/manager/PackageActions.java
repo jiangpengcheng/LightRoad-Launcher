@@ -48,7 +48,7 @@ public final class PackageActions {
 
     public AlertDialog confirmChange(Runnable refresh) {
         if(item.block!=null || !attached()) return null;
-        return confirm(owner,item,false,()->{
+        return confirm(new AlertDialog.Builder(owner),item,false,()->{
             if(attached()) change(sampler,item,refresh);
         });
     }
@@ -106,7 +106,7 @@ public final class PackageActions {
         return false;
     }
 
-    static AlertDialog confirm(Activity owner,Sampler.Item i,boolean uninstall,Runnable confirmed) {
+    static AlertDialog confirm(AlertDialog.Builder builder,Sampler.Item i,boolean uninstall,Runnable confirmed) {
         String what=uninstall?(i.updated?"移除更新":"卸载应用"):i.enabled?"停用应用":"恢复启用";
         String msg=i.label+"\n"+i.pkg+"   ·   UID "+i.uid+"\n\n";
         if(uninstall) msg+=i.updated?
@@ -117,14 +117,14 @@ public final class PackageActions {
         boolean risk=i.sensitive()&&(uninstall||i.enabled);
         if(risk && i.shared)msg+="\n仅对所选包操作，共享 UID 的关联组件仍可能受影响。";
         if(risk) msg+="\n\n桌面、输入、车控或倒车影像可能失效。请停车操作，先确认有可用的备用入口。";
-        AlertDialog.Builder builder=new AlertDialog.Builder(owner).setTitle(what).setMessage(msg)
+        builder.setTitle(what).setMessage(msg)
             .setNegativeButton("取消",null).setPositiveButton(uninstall?"继续到系统确认":"确认"+what,
                     (d,w)->confirmed.run());
-        return risk?acknowledge(owner,builder):builder.show();
+        return risk?acknowledge(builder):builder.show();
     }
 
-    static AlertDialog acknowledge(Activity owner,AlertDialog.Builder prompt) {
-        CheckBox check=new CheckBox(owner);
+    static AlertDialog acknowledge(AlertDialog.Builder prompt) {
+        CheckBox check=new CheckBox(prompt.getContext());
         check.setText("我已确认有替代方案和恢复入口");
         AlertDialog dialog=prompt.setView(check).show();
         Button positive=dialog.getButton(DialogInterface.BUTTON_POSITIVE);

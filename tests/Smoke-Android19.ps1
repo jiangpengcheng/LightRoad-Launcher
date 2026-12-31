@@ -1,5 +1,5 @@
 # Requires PowerShell 7.4+, Android 4.4.2 x86 at 1280 x 720 (160 dpi, hardware keys)
-# and the touchable cn.lightroad.fixture selected in LightRoad 0.4's navigation picker.
+# and cn.lightroad.fixture selected as navigation, two columns and the night theme.
 # The stock emulator should have 16 to 30 launchable activities (two app pages).
 # No install, permission changes, device file writes or preferences reset.
 #Requires -Version 7.4
@@ -24,13 +24,19 @@ function Get-LauncherPss {
     if (!$total) { throw 'Could not read process PSS' }
     return [int]$total.Matches[0].Groups[1].Value
 }
-function Get-FixtureLog {
-    return @(Invoke-TestAdb logcat -d -s FloatFixture:I | Where-Object { $_ -match 'FloatFixture' })
+function Get-FixtureLog([string]$After) {
+    # Older entries may roll out of logcat between taps. Anchor on the last
+    # timestamped event instead of assuming the buffer only grows.
+    $events = @(Invoke-TestAdb logcat -d -v time -s FloatFixture:I | Where-Object { $_ -match 'FloatFixture' })
+    if (!$After) { return $events }
+    $index = [Array]::LastIndexOf($events,$After)
+    if ($index -lt 0) { throw 'Fixture log rotated past the last recorded event.' }
+    $events | Select-Object -Skip ($index + 1)
 }
 function Assert-MapTap([int]$X,[int]$Y) {
-    $before = @(Get-FixtureLog).Count
+    $before = Get-FixtureLog | Select-Object -Last 1
     Invoke-TestAdb shell input tap $X $Y | Out-Null
-    $logs = @(Get-FixtureLog | Select-Object -Skip $before)
+    $logs = @(Get-FixtureLog -After $before)
     Assert-TestResult ([bool]($logs -match "ACTION_DOWN x=$X y=$Y\b")) "Map consumes tap at $X,$Y"
 }
 function Save-TestFrame([string]$Name) {
@@ -61,8 +67,12 @@ function Save-TestFrame([string]$Name) {
         $left = $image.GetPixel(950,110)
         $right = $image.GetPixel(912,110)
         $wide = $image.GetPixel(530,48)
-        $dock = $image.GetPixel(57,418)
-        $toggle = $image.GetPixel(57,650)
+        $dock = $image.GetPixel(57,535)
+        $expanded = $wide.R -gt 235 -and $wide.G -gt 155 -and $wide.B -lt 130
+        # The glyph is white. The river in the fixture must show through its center.
+        $stroke = if ($expanded) { $image.GetPixel(150,664) } else { $image.GetPixel(145,641) }
+        $center = $image.GetPixel(162,$(if ($expanded) { 671 } else { 649 }))
+        $button = Invoke-TestAdb shell dumpsys input | Select-String ': name=.*LightRoad\.MapButton.*visible=true'
         return [pscustomobject]@{
             Places = $house.G -gt 190 -and $house.R -lt 140 -and $office.B -gt 220 -and
                      $office.R -lt 180 -and $favorite.R -gt 220 -and $favorite.B -lt 150
@@ -70,9 +80,11 @@ function Save-TestFrame([string]$Name) {
             LeftTurn = $left.R -gt 200 -and $right.R -lt 90
             RightTurn = $right.R -gt 200 -and $left.R -lt 90
             Overlay = $pin.R -gt 235 -and $pin.G -gt 155 -and $pin.B -lt 130
-            Wide = $wide.R -gt 235 -and $wide.G -gt 155 -and $wide.B -lt 130
+            Wide = $expanded
             Dock = $dock.R -lt 80 -and $dock.B -gt 65 -and $dock.B -lt 115
-            FullButton = $toggle.B -gt $toggle.R + 115
+            FullButton = $button -and $stroke.R -gt 240 -and $stroke.G -gt 240 -and $stroke.B -gt 240 -and
+                         [Math]::Abs($center.R-154) -lt 5 -and [Math]::Abs($center.G-209) -lt 5 -and [Math]::Abs($center.B-240) -lt 5
+            HasButtonWindow = [bool]$button
             Page1 = $image.GetPixel(672,674).R -gt 220 -and $image.GetPixel(700,674).R -lt 140
             Page2 = $image.GetPixel(700,674).R -gt 220 -and $image.GetPixel(672,674).R -lt 140
         }
@@ -90,7 +102,7 @@ Assert-TestResult ([bool](Invoke-TestAdb shell wm size | Select-String 'Physical
 foreach ($pkg in 'cn.lightroad.home','cn.lightroad.fixture') {
     Assert-TestResult ([bool](Invoke-TestAdb shell pm path $pkg | Select-String '^package:')) "$pkg installed"
 }
-Assert-TestResult (!(Invoke-TestAdb shell dumpsys package cn.lightroad.home | Select-String 'android.permission.SYSTEM_ALERT_WINDOW')) 'Launcher requires no overlay permission'
+Assert-TestResult ([bool](Invoke-TestAdb shell dumpsys package cn.lightroad.home | Select-String 'android.permission.SYSTEM_ALERT_WINDOW')) 'Map overlay permission declared'
 # Close a previous test window and force a cold start without clearing app data.
 Invoke-TestAdb shell am start -n cn.lightroad.fixture/.Start | Out-Null
 Invoke-TestAdb shell am force-stop cn.lightroad.home | Out-Null
@@ -122,37 +134,38 @@ Start-Sleep -Seconds 11
 $screen = Save-TestFrame 'expired'
 Assert-TestResult ($screen.Places -and $screen.Overlay) 'Stale card cleared while overlay remains'
 
-$before = @(Get-FixtureLog).Count
-Invoke-TestAdb shell input tap 57 418 | Out-Null
+$before = Get-FixtureLog | Select-Object -Last 1
+Invoke-TestAdb shell input tap 57 535 | Out-Null
 Start-Sleep -Milliseconds 500
 $screen = Save-TestFrame 'settings'
-$logs = @(Get-FixtureLog | Select-Object -Skip $before)
-Assert-TestResult (!$screen.Overlay -and ($logs -match 'closemap') -and ($logs -match 'removed')) 'Settings hides test overlay'
-$before = @(Get-FixtureLog).Count
+$logs = @(Get-FixtureLog -After $before)
+Assert-TestResult (!$screen.Overlay -and !$screen.HasButtonWindow -and ($logs -match 'closemap') -and ($logs -match 'removed')) 'Settings hides map and button'
+$before = Get-FixtureLog | Select-Object -Last 1
 Invoke-TestAdb shell input keyevent 4 | Out-Null
 Start-Sleep -Milliseconds 900
 $screen = Save-TestFrame 'return'
-$logs = @(Get-FixtureLog | Select-Object -Skip $before)
+$logs = @(Get-FixtureLog -After $before)
 Assert-TestResult ($screen.Overlay -and $screen.Places -and ($logs -match 'showmap x=113 y=21 w=853 h=698') -and ($logs -match 'attached 740x677 at 113,21')) 'Back restores overlay with original bounds'
-# Both positions previously covered by the floating arrow belong to the map again.
+# Adjacent taps must still go to the map.
 Assert-MapTap 807 145
-$before = @(Get-FixtureLog).Count
-Invoke-TestAdb shell input tap 57 650 | Out-Null
+Assert-MapTap 205 649
+$before = Get-FixtureLog | Select-Object -Last 1
+Invoke-TestAdb shell input tap 162 649 | Out-Null
 $screen = Save-TestFrame 'wide'
-$logs = @(Get-FixtureLog | Select-Object -Skip $before)
+$logs = @(Get-FixtureLog -After $before)
 Assert-TestResult (!($logs -match 'ACTION_DOWN')) 'Map does not intercept expand tap'
 Assert-TestResult ($screen.Wide -and $screen.Dock -and $screen.FullButton -and ($logs -match 'updated 1167x720 at 113,0')) 'Full map leaves dock visible'
 Assert-MapTap 1235 124
-$before = @(Get-FixtureLog).Count
-Invoke-TestAdb shell input tap 57 650 | Out-Null
+$before = Get-FixtureLog | Select-Object -Last 1
+Invoke-TestAdb shell input tap 162 671 | Out-Null
 $screen = Save-TestFrame 'compact'
-$logs = @(Get-FixtureLog | Select-Object -Skip $before)
+$logs = @(Get-FixtureLog -After $before)
 Assert-TestResult (!($logs -match 'ACTION_DOWN')) 'Map does not intercept restore tap'
 Assert-TestResult ($screen.Overlay -and $screen.Places -and $screen.Dock -and ($logs -match 'updated 740x677 at 113,21')) 'Compact map restored'
-Invoke-TestAdb shell input tap 57 534 | Out-Null
+Invoke-TestAdb shell input tap 57 650 | Out-Null
 $screen = Save-TestFrame 'apps-button'
-Assert-TestResult ($screen.Page1 -and !$screen.Overlay -and !$screen.FullButton) 'App grid hides map and fullscreen button'
-Invoke-TestAdb shell input tap 57 534 | Out-Null
+Assert-TestResult ($screen.Page1 -and !$screen.Overlay -and !$screen.HasButtonWindow) 'App grid hides map and fullscreen button'
+Invoke-TestAdb shell input tap 57 650 | Out-Null
 Start-Sleep -Milliseconds 900
 $screen = Save-TestFrame 'home-button'
 Assert-TestResult ($screen.Overlay -and $screen.FullButton -and $screen.Places) 'Dock returns to compact map'

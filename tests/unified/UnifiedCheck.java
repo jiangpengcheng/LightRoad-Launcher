@@ -43,6 +43,17 @@ public final class UnifiedCheck extends Instrumentation {
             ev.recycle();
         }
     }
+    // The overlay has its own input window. Test the dashboard's fallback here.
+    private void holdApps(){
+        long t=SystemClock.uptimeMillis();
+        MotionEvent ev=MotionEvent.obtain(t,t,MotionEvent.ACTION_DOWN,58,603,0);
+        try{
+            home.board.onTouchEvent(ev);
+            check(home.board.performLongClick(),"hold app grid");
+            ev.setAction(MotionEvent.ACTION_UP);
+            home.board.onTouchEvent(ev);
+        }finally{ev.recycle();}
+    }
     private void apps(){
         Catalog cat=home.catalog;
         Catalog.App music=cat.module(Catalog.MUSIC),manager=cat.module(Catalog.MANAGER);
@@ -65,9 +76,9 @@ public final class UnifiedCheck extends Instrumentation {
         cat.setHidden(Collections.<String>emptySet());cat.reloadList();
         check(cat.grid().get(15).component.equals(first.component),"restore");
         home.board.navigate(0);
-        gesture(58,603,58,603);
+        holdApps();
         check(home.board.expanded,"expand");
-        gesture(58,603,58,603);
+        holdApps();
         check(!home.board.expanded,"restore map");
         gesture(1050,42,1050,210);
     }

@@ -16,8 +16,10 @@ import java.util.Collections;
 import java.util.Locale;
 
 public class Monitor extends Activity {
-    static final int BG=0xff0b1220, PANEL=0xff151f31, LIGHT=0xff223147, WHITE=0xfff4f8ff,
-            SOFT=0xff98abc3, AQUA=0xff50dfc0, BLUE=0xff397aff, LINE=0xff253248;
+    Palette colors;
+    private LinearLayout root,panel;
+    private TextView title;
+    private final ArrayList<TextView> buttons=new ArrayList<>();
     private final Handler ui=new Handler();
     private final java.text.SimpleDateFormat clock=new java.text.SimpleDateFormat("HH:mm:ss",Locale.US);
     private HandlerThread thread;
@@ -64,16 +66,16 @@ public class Monitor extends Activity {
         g.setCornerRadius(px(radius)); g.setColor(color);
         v.setBackgroundDrawable(g);
     }
-    private TextView text(String title,float size,int color) {
+    private TextView text(String title,float size) {
         TextView t=new TextView(this);
-        t.setText(title); t.setTextColor(color); t.setGravity(Gravity.CENTER);
+        t.setText(title); t.setGravity(Gravity.CENTER);
         t.setTextSize(TypedValue.COMPLEX_UNIT_PX,px(size));
         t.setSingleLine(true); t.setEllipsize(TextUtils.TruncateAt.END);
         t.setIncludeFontPadding(false);
         return t;
     }
     private TextView button(LinearLayout row,String title,int w,View.OnClickListener click) {
-        TextView v=text(title,18,WHITE);
+        TextView v=text(title,18);
         v.setOnClickListener(click);
         v.setOnTouchListener((view,event)->{
             int a=event.getActionMasked();
@@ -81,13 +83,56 @@ public class Monitor extends Activity {
             if(a==MotionEvent.ACTION_UP || a==MotionEvent.ACTION_CANCEL) view.setAlpha(1f);
             return false;
         });
-        tint(v,LIGHT,12);
+        buttons.add(v);
         row.addView(v,space(px(w),px(48),0));
         return v;
     }
 
     protected View hostContent(View content) { return content; }
     protected int contentWidth(Point screen) { return screen.x; }
+    protected boolean lightTheme() { return false; }
+
+    // Recolor existing views without restarting sampling or resetting list state.
+    public final void refreshTheme() {
+        Palette next=lightTheme()?Palette.DAY:Palette.NIGHT;
+        if(colors==next)return;
+        colors=next;
+        root.setBackgroundColor(colors.background);
+        tint(gauge,colors.panel,22);
+        tint(panel,colors.panel,22);
+        title.setTextColor(colors.ink);
+        updated.setTextColor(colors.muted);
+        empty.setTextColor(colors.muted);
+        searchTag.setTextColor(colors.accent);
+        for(TextView button:buttons){
+            button.setTextColor(colors.ink);
+            tint(button,colors.control,12);
+        }
+        timer.setTextColor(auto?colors.accent:colors.muted);
+        styleTabs();
+        gauge.invalidate();
+        header.invalidate();
+        for(int i=0;i<list.getChildCount();i++)list.getChildAt(i).invalidate();
+    }
+
+    private void tab(TextView button,boolean active) {
+        button.setSelected(active);
+        button.setTextColor(active?Color.WHITE:colors.ink);
+        tint(button,active?colors.selected:colors.control,12);
+    }
+    private void styleTabs(){
+        tab(apps,!processes && !catalog);
+        tab(procs,processes);
+        tab(installed,catalog && !disabledOnly);
+        tab(disabled,catalog && disabledOnly);
+        tint(only,third?colors.filter:colors.control,12);
+        only.setTextColor(third?colors.accent:colors.ink);
+    }
+
+    private AlertDialog.Builder dialog(){
+        return new AlertDialog.Builder(this,colors==Palette.DAY?
+                AlertDialog.THEME_HOLO_LIGHT:AlertDialog.THEME_HOLO_DARK);
+    }
 
     @Override protected void onCreate(Bundle saved) {
         super.onCreate(saved);
@@ -97,8 +142,7 @@ public class Monitor extends Activity {
         sampler=new Sampler(this);
         thread=new HandlerThread("LightRoad-stats",android.os.Process.THREAD_PRIORITY_BACKGROUND);
         thread.start(); worker=new Handler(thread.getLooper());
-        LinearLayout root=block(false);
-        root.setBackgroundColor(BG);
+        root=block(false);
         root.setPadding(px(24),0,px(24),px(21));
         LinearLayout bar=block(true);
         root.addView(bar,space(-1,px(89),0));
@@ -106,11 +150,11 @@ public class Monitor extends Activity {
         try {logo.setImageDrawable(getPackageManager().getActivityIcon(getComponentName()));}
         catch(PackageManager.NameNotFoundException ignored){}
         bar.addView(logo,space(px(44),px(44),0)); gap(bar,14);
-        TextView title=text("轻途管家",28,WHITE);
+        title=text("轻途管家",28);
         title.setTypeface(Typeface.DEFAULT_BOLD);
         bar.addView(title);
         gap(bar,20);
-        updated=text("正在读取资源…",16,SOFT);
+        updated=text("正在读取资源…",16);
         bar.addView(updated);
         gap(bar,0);
         timer=button(bar,"",135,v->{
@@ -124,12 +168,10 @@ public class Monitor extends Activity {
         LinearLayout main=block(true);
         root.addView(main,space(-1,0,1));
         gauge=new Gauge(this);
-        tint(gauge,PANEL,22);
         main.addView(gauge,space(px(285),-1,0));
         gap(main,18);
-        LinearLayout panel=block(false);
+        panel=block(false);
         main.addView(panel,space(0,-1,1));
-        tint(panel,PANEL,22);
         LinearLayout tools=block(true);
         tools.setPadding(px(18),0,px(18),0);
         panel.addView(tools,space(-1,px(80),0));
@@ -141,7 +183,7 @@ public class Monitor extends Activity {
         gap(tools,7);
         disabled=button(tools,"已停用",106,v->showPackages(true));
         gap(tools,12);
-        searchTag=text("",16,AQUA);
+        searchTag=text("",16);
         searchTag.setOnClickListener(v->clearFilter());
         tools.addView(searchTag,space(0,px(50),1));
         gap(tools,12);
@@ -159,10 +201,11 @@ public class Monitor extends Activity {
         list.setOnItemClickListener((parent,v,pos,id)->detail(((Table)v).item));
         rows=new Rows(); list.setAdapter(rows);
         panel.addView(list,space(-1,0,1));
-        empty=text("正在采样…",20,SOFT);
+        empty=text("正在采样…",20);
         panel.addView(empty,space(-1,0,1));
         list.setEmptyView(empty);
         setContentView(hostContent(root));
+        refreshTheme();
         update(false);
     }
 
@@ -192,7 +235,7 @@ public class Monitor extends Activity {
     private void schedule() {
         ui.removeCallbacks(refresh);
         timer.setText(auto?"●  自动 5 秒":"手动刷新");
-        timer.setTextColor(auto?AQUA:SOFT);
+        timer.setTextColor(auto?colors.accent:colors.muted);
         if(auto && foreground && !stopping)
             ui.postDelayed(refresh,snapshot!=null && snapshot.cpu<0 && gauge.samples==0?1400:5000);
     }
@@ -264,11 +307,12 @@ public class Monitor extends Activity {
         scope=null; filter=""; update(true);
     }
     private void search() {
-        EditText input=new EditText(this);
+        AlertDialog.Builder prompt=dialog();
+        EditText input=new EditText(prompt.getContext());
         input.setSingleLine(true);
         input.setHint(catalog?"应用名称、包名或 UID":"应用名称、包名、进程名或 PID");
         input.setText(filter); input.selectAll();
-        new AlertDialog.Builder(this).setTitle(catalog?"搜索安装包":"搜索运行项").setView(input)
+        prompt.setTitle(catalog?"搜索安装包":"搜索运行项").setView(input)
             .setPositiveButton("搜索",(d,i)->{
                 filter=input.getText().toString().trim().toLowerCase(Locale.US);
                 scope=null;
@@ -327,11 +371,7 @@ public class Monitor extends Activity {
         } else if(catalog) empty.setText(fetching?"正在读取安装包…":"读取失败，点击刷新重试");
         apps.setText("应用  "+ac); procs.setText("进程  "+pc);
         only.setText(third?"✓ 第三方":"仅第三方");
-        tint(apps,processes||catalog?LIGHT:BLUE,12); tint(procs,processes?BLUE:LIGHT,12);
-        tint(installed,catalog&&!disabledOnly?BLUE:LIGHT,12);
-        tint(disabled,catalog&&disabledOnly?BLUE:LIGHT,12);
-        tint(only,third?0xff154b4a:LIGHT,12);
-        only.setTextColor(third?AQUA:WHITE);
+        styleTabs();
         String term=scope==null?filter:scope;
         searchTag.setText(term.isEmpty()?(catalog?visible.size()+" 项":""):"×   "+term+"  ("+visible.size()+")");
         header.invalidate(); rows.notifyDataSetChanged();
@@ -366,7 +406,7 @@ public class Monitor extends Activity {
         if(i.block!=null) s.append("\n\n").append(i.block);
         else s.append("\n\n").append(app?"停止整个应用可能中断导航或播放。":"结束此进程后，系统可能重新启动它。")
             .append("请停车操作。");
-        AlertDialog.Builder builder=new AlertDialog.Builder(this).setTitle(i.label).setMessage(s)
+        AlertDialog.Builder builder=dialog().setTitle(i.label).setMessage(s)
                 .setNegativeButton("返回",null);
         if (i.block==null) builder.setPositiveButton(app?"清理应用…":"结束进程…",(d,w)->confirm(i));
         if (app) builder.setNeutralButton("查看进程",(d,w)->{
@@ -381,7 +421,7 @@ public class Monitor extends Activity {
     private void packageDetail(Sampler.Item i) {
         String msg=i.pkg+"\n版本  "+i.version+"     UID  "+i.uid+"\n"+i.category()+"   ·   "+i.state;
         if(i.shared) msg+="\n此包使用共享或系统 UID，仅可按包名管理。";
-        AlertDialog.Builder detail=new AlertDialog.Builder(this).setTitle(i.label)
+        AlertDialog.Builder detail=dialog().setTitle(i.label)
                 .setNegativeButton("返回",null);
         if(i.block!=null) {
             msg+="\n\n"+i.block;
@@ -407,7 +447,7 @@ public class Monitor extends Activity {
     }
 
     private void confirmPackage(Sampler.Item i,boolean uninstall) {
-        PackageActions.confirm(this,i,uninstall,()->packageOperation(i,uninstall));
+        PackageActions.confirm(dialog(),i,uninstall,()->packageOperation(i,uninstall));
     }
 
     private void packageOperation(Sampler.Item i,boolean uninstall) {
@@ -436,15 +476,15 @@ public class Monitor extends Activity {
         String detail=app?i.label+"\n"+i.pkg+"\n\n清理后台  由系统回收后台进程，可能重新启动。\n强行停止  使用 root 停止整个应用和服务。"
             :i.name+"\n"+i.pkg+"   ·   PID "+i.pid+"\n只结束该进程，其他进程可能受影响。";
         if(i.sensitive())detail+="\n\n此项属于"+i.category()+"，操作可能中断桌面、输入或车辆功能。";
-        AlertDialog.Builder prompt=new AlertDialog.Builder(this).setTitle(what)
+        AlertDialog.Builder prompt=dialog().setTitle(what)
             .setMessage(detail+"\n\n未保存的内容可能丢失。请确认没有正在进行的导航、通话或其他重要任务。")
             .setNegativeButton("取消",null)
             .setPositiveButton(app?"强行停止":"确认结束",(d,w)->stop(i,false));
         if(app)prompt.setNeutralButton("清理后台",(d,w)->stop(i,true));
         else prompt.setNeutralButton("应用信息",(d,w)->settings(i.pkg));
-        if(i.sensitive()) { PackageActions.acknowledge(this,prompt); return; }
+        if(i.sensitive()) { PackageActions.acknowledge(prompt); return; }
         AlertDialog dialog=prompt.show();
-        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setTextColor(0xffff8078);
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE).setTextColor(colors.danger);
     }
 
     private void stop(Sampler.Item i,boolean backgroundOnly) {
@@ -469,7 +509,7 @@ public class Monitor extends Activity {
     }
 
     private void help() {
-        new AlertDialog.Builder(this).setTitle("轻途管家  1.1").setMessage(
+        dialog().setTitle("轻途管家  1.1").setMessage(
             "点击表头排序，点应用查看进程。「已安装」可停用、卸载，「已停用」可恢复。当前桌面和输入法请先切换。灰锁表示暂不可操作。\n\n"+
             "PSS 按比例分摊共享内存，适合比较应用。RSS 包含共享页，不宜累加。CPU 按所有核心的总算力计算，需要两次采样。无法读取时显示横线。\n\n"+
             "清理后台无需 root。强行停止、结束进程和更改启用状态使用 su。系统预装包可按权限停用或移除更新。")

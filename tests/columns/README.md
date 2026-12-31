@@ -7,10 +7,12 @@
     ./build.ps1
     ./tests/nav/test.ps1
     ./tests/columns/build.ps1
-    adb -s emulator-5586 install -r dist/LightRoad-0.8.3.apk
+    adb -s emulator-5586 install -r dist/LightRoad-0.8.5.apk
     adb -s emulator-5586 install -r tests/columns/build/columns-test.apk
 
 巡航测试会切换首页布局并在结束时恢复原偏好。检查竖屏地图与侧栏边界、常用地点、收藏与音乐触摸范围、歌词保留、进度条和横屏双栏。它使用合成的歌曲信息和两行测试文字，未连接音乐平台或播放音频。
+
+巡航测试还会检查首页和应用页的四个快捷应用、设置键和底部按钮的触摸位置，点底部按钮往返两页。音乐、管家和设置页的主页按钮由 [PageCheck](../pages/README.md) 验证。第四个快捷应用应与已保存的选择一致，未设置时应为轻途管家。测试不修改快捷应用，也不启动它们。
 
     adb -s emulator-5586 shell am instrument -w -r -e frame true cn.lightroad.columnstest/cn.lightroad.home.ColumnsCheck
 

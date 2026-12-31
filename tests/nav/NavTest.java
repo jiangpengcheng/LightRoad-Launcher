@@ -8,14 +8,14 @@ import java.util.*;
 
 /** Test the real broadcast receiver against a virtual clock. No emulator or navigation state needed. */
 final class Home extends Context {
-    final Home ui=this, board=this, prefs=this, daylight=this, corners=this;
-    boolean cornersVisible;
+    final Home ui=this, board=this, prefs=this, daylight=this, mapOverlay=this;
+    boolean mapOverlayVisible;
     void show(Intent intent,Rect bounds){
         assert bounds.right>bounds.left && bounds.bottom>bounds.top;
         sendBroadcast(intent);
-        cornersVisible=true;
+        mapOverlayVisible=true;
     }
-    void hide(){cornersVisible=false;}
+    void hide(){mapOverlayVisible=false;}
     boolean automatic(){return false;}
     void resetMap(){}
     void frame(int key,android.os.Bundle data){}
@@ -104,7 +104,7 @@ public final class NavTest {
         map.ordered=false;
         map.onReceive(h,new Intent(BEGIN).setPackage(h.getPackageName()).putExtra("token",token));
         map.focusChanged(h.focus=false);
-        assert !h.cornersVisible;
+        assert !h.mapOverlayVisible;
         assert CLOSE.equals(h.sent.get(h.sent.size()-1).getAction());
         assert !grant(h,map,token);
         map.focusChanged(h.focus=true);
@@ -119,7 +119,7 @@ public final class NavTest {
         assert grant(h,map,token);
         map.focusChanged(h.focus=false);
         h.advance(30000);
-        assert h.cornersVisible; // A paired map search still owns the window.
+        assert h.mapOverlayVisible; // A paired map search still owns the window.
         assert h.tasks.isEmpty() && h.sent.size()==count;
         map.onReceive(h,new Intent(END).setPackage(h.getPackageName()).putExtra("token","stale"));
         h.advance(3000);
@@ -223,7 +223,7 @@ public final class NavTest {
         h.focus=true;
         map.resume(AmapLink.DEFAULT_PACKAGE);
         assert h.sent.size()==1 && h.sent.get(0).getExtras().getInt("lr_crop",-1)==0;
-        assert h.cornersVisible;
+        assert h.mapOverlayVisible;
         map.onReceive(h,guidance());
         assert h.sent.size()==1; // A narrow map needs no AMap crop compensation.
         h.options.put(AmapLink.THREE_PREF,false);
@@ -233,7 +233,7 @@ public final class NavTest {
         map.request();
         assert h.sent.size()==3 && h.sent.get(2).getExtras().getInt("lr_crop",-1)==0;
         map.pause();
-        assert h.tasks.isEmpty() && !h.cornersVisible;
+        assert h.tasks.isEmpty() && !h.mapOverlayVisible;
     }
     public static void main(String[] args) {
         searchFocus();
