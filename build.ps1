@@ -1,3 +1,7 @@
+param(
+    [switch]$Unsigned,
+    [string]$InputApk = (Join-Path $PSScriptRoot '云途音乐·QQ_0.1.0-rc.4.apk')
+)
 $ErrorActionPreference='Stop'
 Set-Location $PSScriptRoot
 if (!$env:JAVA_HOME) { $env:JAVA_HOME="$HOME\.jdks\corretto-17.0.13" }
@@ -10,7 +14,7 @@ function Confirm-ToolSuccess { if ($LASTEXITCODE) { throw "Tool failed ($LASTEXI
 New-Item -ItemType Directory -Force build,dist | Out-Null
 $classes="build\classes-$([guid]::NewGuid().ToString('N'))"
 New-Item -ItemType Directory $classes | Out-Null
-& "$PSScriptRoot\integrated\prepare.ps1"
+& "$PSScriptRoot\integrated\prepare.ps1" -InputApk $InputApk
 Set-Location $PSScriptRoot
 & "$b\aapt.exe" package -f -M AndroidManifest.xml -S res -S manager/res -S integrated/build/res -I $jar -F build\base.apk
 Confirm-ToolSuccess
@@ -24,13 +28,10 @@ Push-Location build
 try { & "$b\aapt.exe" add base.apk classes.dex; Confirm-ToolSuccess } finally { Pop-Location }
 & "$b\zipalign.exe" -f 4 build\base.apk build\aligned.apk
 Confirm-ToolSuccess
+if ($Unsigned) { return }
 if (!(Test-Path local.jks)) {
+ if ($env:GITHUB_ACTIONS) { throw 'CI must use the existing signing key.' }
  keytool -genkeypair -keystore local.jks -alias test -storepass android -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=LightRoad Test"
  Confirm-ToolSuccess
 }
-$apk = 'build\LightRoad-0.8.5.apk'
-& "$b\apksigner.bat" sign --v4-signing-enabled false --ks local.jks --ks-pass pass:android --out $apk build\aligned.apk
-Confirm-ToolSuccess
-& "$b\apksigner.bat" verify --verbose --min-sdk-version 19 $apk
-Confirm-ToolSuccess
-Copy-Item -LiteralPath $apk -Destination dist -Force -PassThru | Select-Object Name,Length
+& "$PSScriptRoot\scripts\Sign-Apk.ps1" -KeyStore "$PSScriptRoot\local.jks"

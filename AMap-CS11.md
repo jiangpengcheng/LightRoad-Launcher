@@ -4,7 +4,7 @@
 
 透明按钮随地图显示在左下角，和地图圆角共用轻途的悬浮窗权限。Android 4.4.2 上，轻途通过应用上下文的 `WindowManager` 添加独立的 `TYPE_SYSTEM_ALERT` 小窗口，以免沿用首页窗口的令牌后，点击被高德的 `TYPE_PHONE` 窗口截获。只有按钮范围接收点击，四个圆角仍透传触摸。
 
-在 KitArm 和高德 9.1 上，点按按钮可从[三栏](dist/LightRoad-0.8.5-Screens/three.png)或[双栏](dist/LightRoad-0.8.5-Screens/two.png)切到[展开地图](dist/LightRoad-0.8.5-Screens/expanded.png)，再次点按回到原布局。没有悬浮窗权限时仍可长按首页左栏的四宫格切换。
+在 KitArm 和高德 9.1 上，点按按钮可从[三栏](docs/screenshots/three.png)或[双栏](docs/screenshots/two.png)切到[展开地图](docs/screenshots/expanded.png)，再次点按回到原布局。没有悬浮窗权限时仍可长按首页左栏的四宫格切换。
 
 ## 轻途 0.5 的桌面收藏列表
 

@@ -6,7 +6,8 @@ $profileName = if ($KitArm) { 'KitArm' } else { 'KitX86' }
 $serial = if ($KitArm) { 'emulator-5576' } else { 'emulator-5578' }
 $folder = if ($KitArm) { 'manualKit' } else { 'manualKitX86' }
 $starter = Join-Path $PSScriptRoot "build\$folder\start.ps1"
-$apk = Join-Path $PSScriptRoot 'dist\LightRoad-0.8.5.apk'
+$version = & "$PSScriptRoot\scripts\Get-AppVersion.ps1"
+$apk = Join-Path $PSScriptRoot "dist\$($version.Apk)"
 $adb = (Get-Command adb.exe -CommandType Application).Source
 if (-not ((& $adb devices) -match "^$serial\s")) {
     if (!(Test-Path -LiteralPath $starter)) { throw "缺少项目本地模拟器环境 $starter" }
